@@ -1,0 +1,19 @@
+{
+  "name": "colmena-reina",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App de tesis: detección acústica de orfandad en colmenas (modo Referencia y modo VIRCh)",
+  "scripts": {
+    "sync": "cap sync android",
+    "apk": "cap sync android && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "appId": "ar.edu.ugr.colmenareina",
+  "appName": "Monitor de Abeja Reina",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

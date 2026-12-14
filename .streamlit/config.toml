@@ -1,0 +1,10 @@
+[theme]
+primaryColor = "#9A6510"
+backgroundColor = "#F6F1E6"
+secondaryBackgroundColor = "#F1EADB"
+textColor = "#1F1A14"
+borderColor = "#E6DDCB"
+baseRadius = "medium"
+
+[server]
+maxUploadSize = 500

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+app/node_modules/
+app/android/local.properties
+app/android/.gradle/
+app/android/app/build/
+app/android/build/

@@ -1,0 +1,48 @@
+{
+ "version": "v2_2026-12-13",
+ "semilla": 2026,
+ "meta": {
+  "con": 100,
+  "sin": 30
+ },
+ "duracion_s": 60,
+ "sr": 16000,
+ "rangos": {
+  "velocidad": [
+   0.97,
+   1.03
+  ],
+  "inclinacion": [
+   -0.3,
+   0.3
+  ],
+  "ganancia_db": [
+   -6.0,
+   3.0
+  ],
+  "snr_db": [
+   30.0,
+   45.0
+  ]
+ },
+ "fechas_simuladas": [
+  "2026-10-01",
+  "2026-11-30"
+ ],
+ "horas_simuladas": [
+  9,
+  19
+ ],
+ "conteo": {
+  "con": {
+   "real": 49,
+   "sintetico": 51
+  },
+  "sin": {
+   "real": 4,
+   "sintetico": 26
+  }
+ },
+ "saltear_inicio_s": 3.0,
+ "saltear_final_s": 2.0
+}

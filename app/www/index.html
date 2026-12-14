@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1F1A14">
+  <title>Monitor de Abeja Reina</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="marca">
+      <span class="logo" aria-hidden="true">
+        <img src="img/icono.svg" width="40" height="40" alt="">
+      </span>
+      <div>
+        <h1>Monitor de Abeja Reina</h1>
+        <p id="estado-modelo" class="chip">Cargando modelos…</p>
+      </div>
+    </div>
+    <nav class="modos" role="tablist" aria-label="Modo">
+      <button class="tab activo" role="tab" data-modo="virch">Mi colmena<small>estimación y aporte al valle</small></button>
+      <button class="tab" role="tab" data-modo="referencia">Referencia<small>modelo de California</small></button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="intro" class="tarjeta intro"></section>
+
+    <section class="tarjeta grabar">
+      <h2><span class="paso"><b>1</b></span> Grabar la colmena</h2>
+      <ul class="checklist">
+        <li>Espuma antiviento puesta</li>
+        <li>Micrófono hacia la piquera, a unos 5 cm</li>
+        <li>Nadie habla durante 60 segundos</li>
+      </ul>
+      <div class="boton-grabar">
+        <svg class="anillo" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="54" class="anillo-fondo"/>
+          <circle cx="60" cy="60" r="54" class="anillo-avance" id="anillo-avance"/>
+        </svg>
+        <button id="btn-grabar" class="grabar-circulo" aria-label="Grabar 60 segundos">
+          <span class="icono-mic" aria-hidden="true"></span>
+          <span id="grabar-texto">Grabar</span>
+        </button>
+      </div>
+      <div id="progreso" hidden>
+        <div class="medidor" aria-hidden="true"><div id="medidor-nivel"></div></div>
+        <p id="texto-progreso" aria-live="polite"></p>
+      </div>
+      <label class="enlace">o cargar uno o varios audios<input id="archivo" type="file" accept="audio/*,.wav" multiple hidden></label>
+    </section>
+
+    <section id="lote" class="tarjeta" hidden>
+      <h2><span class="paso"><b>2</b></span> Audios cargados</h2>
+      <p class="ayuda">La colmena y si tiene reina se leen del nombre del archivo, por ejemplo <code>Colmena 10 Sin Reina.wav</code>. Revisalos antes de guardar.</p>
+      <div id="lote-lista"></div>
+      <button id="btn-guardar-lote" class="primario">Guardar en el dataset del valle</button>
+      <p id="msg-lote" aria-live="polite"></p>
+    </section>
+
+    <section id="resultado" class="tarjeta" hidden aria-live="polite"></section>
+
+    <section id="etiquetado" class="tarjeta" hidden>
+      <h2><span class="paso"><b>3</b></span> Lo que viste al abrir la colmena</h2>
+      <p class="ayuda">Con esto se construye el dataset del valle. Guardá la toma aunque no hayas inspeccionado: el estado se puede completar después.</p>
+      <form id="form-etiqueta">
+        <div class="dos">
+          <label>Apiario<input name="apiario" required placeholder="GAIMAN01" autocomplete="off"></label>
+          <label>Colmena<input name="colmena" required placeholder="C07" autocomplete="off"></label>
+        </div>
+        <fieldset class="estados">
+          <legend>Estado observado</legend>
+          <label class="opcion"><input type="radio" name="estado" value="no_inspeccionada" checked><span><b>Todavía no inspeccionada</b>No entra al entrenamiento</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="con_reina"><span><b>Con reina</b>Huevos frescos o reina vista</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="sin_reina_reciente"><span><b>Sin reina, reciente</b>Sin huevos ni celdas reales</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="celdas_reales"><span><b>Sin reina, con celdas reales</b></span></label>
+          <label class="opcion"><input type="radio" name="estado" value="obreras_ponedoras"><span><b>Obreras ponedoras</b>Varios huevos por celda</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="reina_virgen"><span><b>Reina virgen</b>Sin postura todavía; no entra al entrenamiento</span></label>
+        </fieldset>
+        <details class="mas">
+          <summary>Más datos de la toma</summary>
+          <div class="dos">
+            <label>Fecha de inspección<input name="fecha_inspeccion" type="date"></label>
+            <label>Temperatura (°C)<input name="temperatura" type="number" step="0.5" inputmode="decimal"></label>
+          </div>
+          <div class="dos">
+            <label>Viento
+              <select name="viento"><option>calmo</option><option>leve</option><option>moderado</option><option>fuerte</option></select>
+            </label>
+            <label>Teléfono
+              <select name="ubicacion"><option value="piquera">En la piquera</option><option value="techo">Sobre la entretapa</option><option value="dentro">Dentro de la colmena</option></select>
+            </label>
+          </div>
+          <label>Notas<textarea name="notas" rows="2"></textarea></label>
+        </details>
+        <button class="primario" type="submit">Guardar toma</button>
+      </form>
+      <p id="guardado" aria-live="polite"></p>
+    </section>
+
+    <section class="tarjeta sumate">
+      <h2>Sumate al dataset del valle</h2>
+      <p class="ayuda">El modelo aprende de colmenas reales del VIRCh. Para que sus estimaciones sean confiables hacen falta tomas de 20 colmenas con reina y 20 sin reina, cada una con lo que se vio al abrirla. Así va tu aporte:</p>
+      <div class="meta">
+        <div class="meta-fila"><span>Colmenas con reina</span><b id="meta-con">0 de 20</b></div>
+        <div class="barra"><div id="barra-con" class="relleno ok"></div></div>
+        <div class="meta-fila"><span>Colmenas sin reina</span><b id="meta-sin">0 de 20</b></div>
+        <div class="barra"><div id="barra-sin" class="relleno alerta"></div></div>
+      </div>
+      <div class="cifras">
+        <div><b id="n-tomas">0</b><span>tomas</span></div>
+        <div><b id="n-etiquetadas">0</b><span>con estado</span></div>
+        <div><b id="n-colmenas">0</b><span>colmenas</span></div>
+      </div>
+      <ul id="ultimas" class="ultimas"></ul>
+      <button id="btn-enviar" class="primario">Enviar tomas nuevas</button>
+      <p class="ayuda nota">Se abre el menú de compartir del teléfono: elegí WhatsApp, mail o Drive y mandalas a quien coordina el proyecto. Van el audio y una ficha con lo que anotaste; no se envía tu ubicación.</p>
+      <p id="msg-envio" aria-live="polite"></p>
+      <button id="btn-exportar" class="secundario">Exportar planilla (CSV)</button>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Modelos</h2>
+      <div id="lista-modelos"></div>
+      <p class="ayuda">Cuando el notebook de la Etapa 2 genere <code>modelo_referencia.json</code>, o el script del valle genere <code>modelo_virch.json</code>, copialo al teléfono e instalalo acá. No hace falta una app nueva.</p>
+      <label class="secundario">Instalar modelo desde archivo<input id="archivo-modelo" type="file" accept=".json,application/json" hidden></label>
+      <p id="msg-modelo" aria-live="polite"></p>
+    </section>
+
+    <p class="pie">Trabajo Final · Licenciatura en Ciencia de Datos · Universidad Gran Rosario</p>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
