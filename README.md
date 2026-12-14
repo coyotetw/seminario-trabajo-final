@@ -39,6 +39,10 @@ El resultado es alentador pero preliminar: se basa en cuatro colmenas sin reina.
 | Aplicación Android | [descargas/monitor-abeja-reina.apk](descargas/monitor-abeja-reina.apk) |
 | Página web | <https://monitor-abeja-reina.streamlit.app/> |
 
+## Presentación
+
+[PowerPoint](informe/Presentaci%C3%B3n%20-%20Monitor%20de%20Abeja%20Reina.pptx) · [PDF](informe/Presentaci%C3%B3n%20-%20Monitor%20de%20Abeja%20Reina.pdf) · 13 diapositivas para 15 minutos, con notas del orador.
+
 ## Contenido
 
 | Carpeta | Qué hay |
@@ -47,7 +51,7 @@ El resultado es alentador pero preliminar: se basa en cuatro colmenas sin reina.
 | `audios/tomas_valle/` | Las 54 grabaciones originales del valle (WAV, 16 kHz), cada una con un JSON con colmena, estado de la reina y características; `etiquetas_valle.csv` resume las etiquetas |
 | `audios/dataset_valle_130/` | Los 130 audios de un minuto usados para la Versión 3: `audio/con_reina` y `audio/sin_reina` tienen las 53 grabaciones; `audio/sinteticos`, las 77 variantes. `LEEME.md` explica cómo se generaron |
 | `audios/ejemplos/` | Tres colmenas con reina y tres sin reina para escuchar y comparar |
-| `notebooks/` | Notebooks de las etapas 1 y 2 y del zumbido de la abeja |
+| `notebooks/` | Notebooks separados por versión: `version1_primer_notebook`, `version2_california_corregida` y `version3_modelo_del_valle` (ya ejecutado), más `complementos`. Ver `notebooks/README.md` |
 | `src/` | Código: características acústicas, modelos, entrenamiento de la Versión 3, figuras y experimentos |
 | `colab/` | Entrenamiento del modelo de referencia (California) en Google Colab |
 | `app/` | Aplicación Android (Capacitor): `app/www` es la app y `app/android` el proyecto |

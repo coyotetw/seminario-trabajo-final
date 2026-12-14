@@ -6,7 +6,7 @@ calcula exactamente lo mismo que la app. Uso: python notebooks/construir_etapa1_
 import json
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[1]
+RAIZ = Path(__file__).resolve().parents[2]
 MODULO = (RAIZ / "src" / "bee_features.py").read_text(encoding="utf-8")
 
 celdas = []
@@ -489,6 +489,6 @@ for tipo, texto in celdas:
         c.update({"execution_count": None, "outputs": []})
     nb["cells"].append(c)
 
-destino = RAIZ / "notebooks" / "01_etapa1_v2.ipynb"
+destino = Path(__file__).resolve().parent / "01_etapa1_v2.ipynb"
 destino.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"{destino} ({len(celdas)} celdas)")
