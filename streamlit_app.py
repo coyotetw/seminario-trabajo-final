@@ -124,7 +124,7 @@ def figura_simulada(y):
     S = sim.espectrograma_db(y)
     fig, ax = plt.subplots(figsize=(9, 3))
     ax.imshow(S, origin="lower", aspect="auto", cmap="magma", vmin=-45, vmax=0, extent=[0, len(y) / sim.SR, 0, 1000])
-    for f0, f1, c, et in ((180, 285, "#4FC3F7", "180–285 Hz «rugido»"), (300, 500, "#9CCC65", "300–500 Hz zumbido estable")):
+    for f0, f1, c, et in ((180, 285, "#4FC3F7", "180–285 Hz: warble y rugido"), (300, 500, "#9CCC65", "300–500 Hz zumbido estable")):
         ax.axhline(f0, color=c, lw=0.9, ls="--"); ax.axhline(f1, color=c, lw=0.9, ls="--")
         ax.text(0.08, f1 - 25, et, color="white", fontsize=8, va="top", bbox=dict(facecolor="#1F1A14", alpha=.75, edgecolor=c, boxstyle="round,pad=0.25"))
     ax.set_xlabel("segundos"); ax.set_ylabel("Hz (veces por segundo)")
@@ -143,19 +143,22 @@ if seccion == "¿Cómo suena una colmena?":
         st.metric("1 Hz", "1 vez por segundo", border=True)
         st.metric("Aleteo de una obrera", "≈ 250 Hz", border=True)
         st.metric("Armónicos", "500 y 750 Hz", border=True)
-    st.markdown("**Lo que describe la literatura**")
+    st.markdown("**La hipótesis de la literatura**")
     st.table(pd.DataFrame({
-        "Estado": ["Con reina", "Sin reina, primeras horas («rugido»)", "Sin reina, días después («lamento»)"],
-        "Banda": ["≈ 300–500 Hz y el tono base de ≈ 250 Hz", "≈ 225–285 Hz", "≈ 180–225 Hz"],
-        "Cómo suena": ["Zumbido estable, parejo en volumen y tono", "Más fuerte y desordenado, el volumen sube y baja",
-                       "Un tono más grave y quejoso"]}).set_index("Estado"))
+        "Estado": ["Con reina", "Sin reina, primeras horas (*warble*)", "Sin reina, días después (*roar* o rugido)"],
+        "Banda": ["Tono base de ≈ 250 Hz y armónicos", "≈ 225–285 Hz", "≈ 180 Hz"],
+        "Cómo suena": ["Zumbido estable, parejo en volumen y tono", "Un trino que sube y baja",
+                       "Un tono más grave y fuerte"]}).set_index("Estado"))
+    st.caption("Woods (1959, *Nature*, «Electronic prediction of swarming in bees») describió el *warble* en 225–285 Hz; trabajos "
+               "posteriores lo asocian a las primeras horas sin reina, seguido de un rugido más grave. Es una evidencia débil: Woods "
+               "estudiaba la enjambrazón. Por eso se toma como **hipótesis** y se pone a prueba más abajo con los audios del valle.")
 
     with st.container(border=True):
         st.subheader("Probá vos: armá tu colmena")
         c1, c2, c3 = st.columns([1.2, 1.2, 1])
         aleteo = c1.slider("Velocidad del aleteo (Hz)", 150, 350, 250, 10, help="Cuántas veces por segundo bate las alas cada abeja.")
         abejas = c2.slider("Cantidad de abejas", 1, 300, 120, help="Con una sola abeja se oye un tono; con muchas, el zumbido de la colmena.")
-        sin_reina = c3.toggle("Colmena sin reina", help="Simula el «rugido»: frecuencias más desordenadas y volumen que sube y baja.")
+        sin_reina = c3.toggle("Colmena sin reina", help="Simula lo que describe la literatura: más energía en 180–285 Hz y un volumen que sube y baja.")
         y = simular(aleteo, abejas, sin_reina)
         st.audio(y, sample_rate=sim.SR)
         st.pyplot(figura_simulada(y), clear_figure=True)
@@ -167,6 +170,40 @@ if seccion == "¿Cómo suena una colmena?":
     if fig_real.exists():
         st.image(str(fig_real), caption="Arriba, simulado; abajo, la colmena 18 (con reina) y la 19 (sin reina) de la chacra 230, "
                  "grabadas el mismo día con el mismo teléfono.")
+
+    st.subheader("¿Qué características tiene un sonido?")
+    st.markdown(
+        "Para la computadora, un minuto de audio son **960.000 números**: la presión del aire medida 16.000 veces por segundo. "
+        "La **transformada de Fourier** separa ese sonido en frecuencias y muestra cuánta energía hay en cada una, momento a momento "
+        "(eso es el espectrograma). Se podrían calcular miles de medidas; el modelo usa **49**, elegidas para que tengan sentido en una "
+        "colmena, **no dependan del volumen** y el teléfono las calcule igual que la computadora.")
+    st.table(pd.DataFrame({
+        "Grupo": ["Energía por bandas", "Cocientes", "Forma del espectro", "Volumen en el tiempo", "MFCC", "Modulación"],
+        "Cantidad": [10, 3, 5, 2, 26, 3],
+        "Qué mide": ["Qué parte del sonido cae en cada franja: 0–120, 120–180, 180–285, 285–410, 410–500, 500–700, 700–1000, "
+                     "1000–2000, 2000–4000 y 4000–8000 Hz",
+                     "Grave contra agudo del zumbido (180–285 / 285–500 Hz), viento (0–120 / 180–500 Hz) y agudos contra graves",
+                     "Centro de gravedad del sonido (centroide) y su variación, ancho de banda, rolloff y si suena a tono o a ruido",
+                     "Cuánto sube y baja el volumen y si hay golpes o picos",
+                     "El timbre como lo percibe el oído: 13 coeficientes, con su promedio y su variación",
+                     "El ritmo del zumbido: si la intensidad cambia lento, medio o rápido"]}).set_index("Grupo"))
+    st.caption("Total: 49. La duración, el nivel y la saturación no entran al modelo: se usan para el control de calidad de la toma.")
+
+    st.subheader("¿Se cumple la hipótesis de las bandas?")
+    st.markdown(
+        "En las 53 grabaciones reales del valle se midió qué parte de la energía cae en la banda del *warble* (225–285 Hz) y en la del "
+        "rugido (160–200 Hz). Si la hipótesis fuera cierta, las 4 colmenas sin reina (rombos rojos) deberían quedar **arriba**.")
+    fig_hip = nu.RAIZ / "docs" / "figuras" / "hipotesis_bandas.png"
+    if fig_hip.exists():
+        st.image(str(fig_hip), caption="Cada punto es una grabación: azul con reina, rombo rojo sin reina.")
+    with st.container(horizontal=True):
+        st.metric("Warble 225–285 Hz", "AUROC 0,19", "al revés de lo esperado", delta_color="inverse", border=True)
+        st.metric("Rugido 160–200 Hz", "AUROC 0,77", "0,62 dentro de la chacra 230", delta_color="off", border=True)
+        st.metric("2 bandas → 49 medidas", "0,67 → 0,85", "con colmenas no vistas", border=True)
+    st.info("**Conclusión:** en el *warble* las colmenas sin reina tienen **menos** energía, no más. En el rugido hay un apoyo parcial "
+            "(3 de 4 entre las 10 primeras), en parte por diferencias entre apiarios. Con 4 colmenas sin reina, **la hipótesis de las "
+            "bandas no es concluyente**: la falta de reina no está en una sola banda, y el modelo con las 49 medidas separa mejor.",
+            icon=":material/lightbulb:")
 
 # ================================================================ 1. evolución
 elif seccion == "Versiones del modelo":
