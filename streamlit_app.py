@@ -35,15 +35,29 @@ FIG_AVANCE = nu.RAIZ / "docs" / "figuras" / "avance"
 
 
 # ---------------------------------------------------------------- datos y modelos (en caché)
+def firma_modelo(nombre):
+    """Huella del archivo del modelo: si se reemplaza el JSON, la caché se renueva sola."""
+    ruta = nu.MODELOS / nombre
+    return hashlib.md5(ruta.read_bytes()).hexdigest() if ruta.exists() else ""
+
+
 @st.cache_resource
-def modelo_referencia():
+def _modelo_referencia(firma):
     return nu.cargar_json("modelo_referencia.json")
 
 
+def modelo_referencia():
+    return _modelo_referencia(firma_modelo("modelo_referencia.json"))
+
+
 @st.cache_resource
-def modelo_version3():
+def _modelo_version3(firma):
     m = nu.cargar_json("modelo_virch.json")
     return m if m and "arboles" in m else None
+
+
+def modelo_version3():
+    return _modelo_version3(firma_modelo("modelo_virch.json"))
 
 
 @st.cache_data
@@ -57,7 +71,7 @@ def referencia_con_reina():
 
 
 @st.cache_data(max_entries=20, show_spinner=False)
-def diagnosticar(contenido, nombre):
+def diagnosticar(contenido, nombre, firma):
     """Un audio -> veredicto de la Versión 4 sobre el audio sin voz ni golpes, más lo necesario para la devolución."""
     with tempfile.TemporaryDirectory() as d:
         ruta = Path(d) / Path(nombre).name
@@ -215,7 +229,7 @@ def tomas_del_valle(_version):
 
 
 @st.cache_data(max_entries=200)
-def evaluar_bytes(contenido, nombre, perfil_json):
+def evaluar_bytes(contenido, nombre, perfil_json, firma):
     """Evalúa un audio subido con todos los modelos. Se cachea por contenido."""
     perfil = json.loads(perfil_json) if perfil_json else None
     with tempfile.TemporaryDirectory() as d:
@@ -509,7 +523,7 @@ if seccion == "¿Tiene reina? Subí un audio":
     else:
         with st.spinner("Escuchando la colmena…"):
             try:
-                d = diagnosticar(archivo.getvalue(), archivo.name)
+                d = diagnosticar(archivo.getvalue(), archivo.name, firma_modelo("modelo_virch.json"))
             except Exception as e:  # noqa: BLE001
                 d = None
                 st.error(f"No se pudo leer el audio ({e}). Probá con un WAV.")
@@ -1035,7 +1049,7 @@ elif seccion == "Analizar audios":
         for i, a in enumerate(archivos):
             barra.progress((i + 1) / len(archivos), text=f"Analizando {a.name}")
             try:
-                ev = evaluar_bytes(a.getvalue(), a.name, perfil_json)
+                ev = evaluar_bytes(a.getvalue(), a.name, perfil_json, firma_modelo("modelo_virch.json"))
             except Exception as e:  # noqa: BLE001
                 st.error(f"{a.name}: no se pudo leer ({e}).")
                 continue
