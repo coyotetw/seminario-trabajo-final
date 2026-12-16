@@ -43,6 +43,59 @@ def modelo_version3():
     return m if m and "arboles" in m else None
 
 
+@st.cache_data
+def referencia_con_reina():
+    """Medidas de las 49 tomas reales con reina, ya sin voz (conjunto de entrenamiento de la Versión 4)."""
+    ruta = nu.RAIZ / "data" / "sintetico" / "v3_sin_voz_2026-12-15" / "metadatos.csv"
+    if not ruta.exists():
+        return None
+    m = pd.read_csv(ruta, encoding="utf-8-sig")
+    return m[(m.tipo == "real") & (m.reina == "con")]
+
+
+@st.cache_data(max_entries=20, show_spinner=False)
+def diagnosticar(contenido, nombre):
+    """Un audio -> veredicto de la Versión 4 sobre el audio sin voz ni golpes, más lo necesario para la devolución."""
+    with tempfile.TemporaryDirectory() as d:
+        ruta = Path(d) / Path(nombre).name
+        ruta.write_bytes(contenido)
+        x = bf.cargar_wav_16k(ruta)
+    q, f = bf.calidad(x), bf.extraer(x)
+    out = {"x": x[: bf.SR * 30], "duracion_s": q["duracion_s"], "calidad": nu.problemas_calidad(q, f)}
+    xl, info = limpiar_voz.limpiar(x)
+    out["limpieza"] = info
+    if xl is not None:
+        fl = bf.extraer(xl)
+        out["features"] = fl
+        out["calidad_limpio"] = nu.problemas_calidad(bf.calidad(xl), fl)
+    return out
+
+
+def devolucion_bandas(fl, clave):
+    """Compara los dos picos del zumbido con las colmenas con reina del valle. Devuelve frases cortas."""
+    ref = referencia_con_reina()
+    if ref is None:
+        return []
+    frases = []
+    for col, nombre in (("banda_180_285", "el pico principal del zumbido (180–285 Hz)"),
+                        ("banda_410_500", "el segundo pico (410–500 Hz)")):
+        dif = 10 * (fl[col] - ref[col].median())                     # dB respecto de la colmena con reina típica
+        pct_debajo = (ref[col] > fl[col]).mean() * 100                # % de colmenas con reina con más energía
+        titulo = nombre[0].upper() + nombre[1:]
+        db = f"{dif:+.1f} dB".replace(".", ",")
+        if dif <= -1.5:
+            frases.append(f"**{titulo} está más débil** que en una colmena con reina típica ({db}; más bajo que en el "
+                          f"{pct_debajo:.0f} % de las 49 con reina del valle). "
+                          + ("Eso pasó en las colmenas sin reina, pero solo no alcanza: el modelo mira 35 medidas y, en conjunto, "
+                             "esta colmena suena con reina." if clave == "con" else "Eso es lo que se vio en las colmenas sin reina."))
+        elif dif >= 1.5:
+            frases.append(f"**{titulo} está fuerte** ({db}), como en las colmenas con reina"
+                          + (", aunque en conjunto las otras medidas suenan a colmena sin reina." if clave == "sin" else "."))
+        else:
+            frases.append(f"**{titulo} está en lo normal** para una colmena con reina ({db}).")
+    return frases
+
+
 def veredicto_valle(modelo, ev):
     """Misma regla que el celular (app/www/js/app.js): calidad -> fuera de dominio -> umbral alto / bajo."""
     if ev["calidad"]:
@@ -140,7 +193,7 @@ def bf_espectro(x, n_fft=1024, hop=512):
 # ---------------------------------------------------------------- encabezado
 st.html(dw.cabecera("Detección acústica de colmenas sin reina · Valle Inferior del Río Chubut"))
 
-SECCIONES = ["¿Cómo suena una colmena?", "Analizar audios", "Versiones del modelo", "Dataset del valle"]
+SECCIONES = ["¿Tiene reina? Subí un audio", "¿Cómo suena una colmena?", "Analizar audios", "Versiones del modelo", "Dataset del valle"]
 seccion = st.segmented_control("Sección", SECCIONES, default=SECCIONES[0], required=True, key="seccion",
                                label_visibility="collapsed")
 
@@ -165,7 +218,87 @@ def figura_simulada(y):
     return fig
 
 
-if seccion == "¿Cómo suena una colmena?":
+if seccion == "¿Tiene reina? Subí un audio":
+    st.header("¿Tiene reina?")
+    st.markdown("Subí la grabación de **una colmena**: un minuto en la piquera, con el micrófono a unos 5 cm. "
+                "La web saca sola la voz y los golpes del principio y del final, y te dice si suena a colmena **con** o **sin reina**.")
+    archivo = st.file_uploader("Audio de la colmena (WAV, MP3, M4A, FLAC u OGG)", type=["wav", "mp3", "m4a", "flac", "ogg"],
+                               key="diag_archivo")
+    v4 = modelo_version3()
+    if archivo is None:
+        st.info("Esperando un audio. Ejemplo: `Colmena 5.wav`, grabado con el celular.", icon=":material/mic:")
+    elif v4 is None:
+        st.error("No está instalado el modelo del valle.")
+    else:
+        with st.spinner("Escuchando la colmena…"):
+            try:
+                d = diagnosticar(archivo.getvalue(), archivo.name)
+            except Exception as e:  # noqa: BLE001
+                d = None
+                st.error(f"No se pudo leer el audio ({e}). Probá con un WAV.")
+        if d:
+            li = d["limpieza"]
+            alto, bajo = v4["umbral"], v4.get("umbral_bajo", v4["umbral"] / 2)
+            p = ood = None
+            if d["calidad"]:
+                clave = "repetir"
+            elif "features" not in d:
+                clave = "repetir_voz"
+            else:
+                p = nu.predecir(v4, d["features"])
+                ood = nu.fuera_de_dominio(v4, d["features"])
+                clave = ("no_concluyente_ood" if ood > 20 else "sin" if p >= alto else "con" if p <= bajo else "no_concluyente")
+            icono, color, titulo, texto = VEREDICTOS[clave]
+            with st.container(border=True):
+                c1, c2 = st.columns([3, 2], vertical_alignment="center")
+                with c1:
+                    st.markdown(f"### :{color}[{icono} {titulo}]")
+                    st.markdown(texto)
+                with c2:
+                    if p is not None:
+                        st.metric("Puntaje de orfandad", f"{p * 100:.1f} %".replace(".", ","),
+                                  help=f"Desde {alto * 100:.1f} % es probable sin reina; hasta {bajo * 100:.1f} %, probable con reina.")
+                        st.progress(min(max(p, 0.0), 1.0))
+
+            st.subheader("Devolución")
+            puntos = []
+            if clave == "repetir":
+                puntos.append("La grabación no sirve para estimar: " + "; ".join(d["calidad"]).lower() + ".")
+                puntos.append("Volvé a grabar un minuto con la espuma antiviento, el celular quieto y sin hablar.")
+            elif clave == "repetir_voz":
+                puntos.append(f"Solo quedaron {li['limpio_s']} segundos sin voz ni golpes de {li['duracion_s']:.0f}. "
+                              "Volvé a grabar un minuto entero sin hablar ni tocar la colmena.")
+            else:
+                puntos.append(f"Se escucharon los **segundos {li['inicio_s']} a {li['fin_s']}** de {li['duracion_s']:.0f}: "
+                              "el resto tenía voz, golpes o el ruido de acomodar el celular."
+                              + (f" Puede quedar algo de voz en el segundo {', '.join(map(str, li['revisar_s']))}." if li["revisar_s"] else ""))
+                puntos += devolucion_bandas(d["features"], clave)
+                if clave == "sin":
+                    puntos.append("**Qué hacer:** abrí la colmena en la próxima revisión y buscá huevos frescos (de 1 a 3 días), "
+                                  "la reina o celdas reales. Si no hay huevos, la colmena probablemente quedó huérfana.")
+                elif clave == "con":
+                    puntos.append("**Qué hacer:** no hace falta priorizarla. Seguí con la revisión de siempre.")
+                else:
+                    cerca = "sin reina" if p is not None and p >= (alto + bajo) / 2 else "con reina"
+                    puntos.append(f"El puntaje quedó entre los dos límites, más cerca de **{cerca}**. "
+                                  "Repetí la grabación otro día, a la misma hora, o inspeccioná la colmena.")
+                if ood is not None and ood > 5:
+                    puntos.append(f"Ojo: el {ood:.0f} % de las medidas está fuera de lo que el modelo conoce "
+                                  "(otro micrófono, viento, colmena muy distinta). Tomalo con más cautela.")
+            for t in puntos:
+                st.markdown(f"- {t}")
+            st.caption(f"Modelo: {v4['nombre']}. Se probó con colmenas del valle que no había visto: detecta "
+                       f"{v4['metricas']['colmena_no_vista']['sin_reina_detectadas']} de {v4['metricas']['colmena_no_vista']['n_sin_reina']} "
+                       f"colmenas sin reina, con {v4['metricas']['colmena_no_vista']['falsas_alarmas']} falsas alarmas en "
+                       f"{v4['metricas']['colmena_no_vista']['n_con_reina']} con reina. Son pocas colmenas sin reina: es una ayuda "
+                       "para decidir qué colmena revisar primero, no un diagnóstico.")
+            with st.expander("Ver el espectrograma"):
+                fig = espectrograma(d["x"])
+                st.pyplot(fig, alt="Espectrograma de los primeros 30 segundos, de 0 a 2.000 Hz.")
+                plt.close(fig)
+                st.caption("Primeros 30 segundos. La franja clara de 200 a 500 Hz es el zumbido de la colmena.")
+
+elif seccion == "¿Cómo suena una colmena?":
     st.header("¿Cómo suena una colmena?")
     st.markdown(
         "Un **hertz (Hz)** es *una vez por segundo*. Una abeja obrera bate las alas unas **230 a 250 veces por segundo**: "
