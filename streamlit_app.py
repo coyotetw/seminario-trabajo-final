@@ -21,6 +21,7 @@ import streamlit as st  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 import bee_features as bf  # noqa: E402
 import nucleo as nu  # noqa: E402
+import limpiar_voz  # noqa: E402
 import diseno_web as dw  # noqa: E402
 import simulacion_colmena as sim  # noqa: E402
 
@@ -40,6 +41,38 @@ def modelo_referencia():
 def modelo_version3():
     m = nu.cargar_json("modelo_virch.json")
     return m if m and "arboles" in m else None
+
+
+def veredicto_valle(modelo, ev):
+    """Misma regla que el celular (app/www/js/app.js): calidad -> fuera de dominio -> umbral alto / bajo."""
+    if ev["calidad"]:
+        return "repetir", None, None
+    # como en el entrenamiento: sin la voz ni los golpes del principio y del final
+    xl, info = limpiar_voz.limpiar(ev["x"])
+    ev["limpieza"] = info
+    if xl is None:
+        return "repetir_voz", None, None
+    f = bf.extraer(xl)
+    p = nu.predecir(modelo, f)
+    ood = nu.fuera_de_dominio(modelo, f)
+    bajo = modelo.get("umbral_bajo", modelo["umbral"] / 2)
+    if ood > 20:
+        return "no_concluyente_ood", p, ood
+    if p >= modelo["umbral"]:
+        return "sin", p, ood
+    if p <= bajo:
+        return "con", p, ood
+    return "no_concluyente", p, ood
+
+
+VEREDICTOS = {
+    "con": (":material/check_circle:", "green", "Probable CON reina", "Suena como las colmenas con reina del valle."),
+    "sin": (":material/warning:", "red", "Probable SIN reina", "Suena como las colmenas sin reina del valle: revisala primero, buscá huevos y celdas reales."),
+    "no_concluyente": (":material/help:", "orange", "No concluyente", "El puntaje queda entre los dos umbrales. Repetí la toma en otro momento o inspeccioná."),
+    "no_concluyente_ood": (":material/help:", "orange", "No concluyente", "El audio no se parece a las tomas de entrenamiento (otro micrófono, viento, voces). Repetí siguiendo el protocolo."),
+    "repetir": (":material/replay:", "gray", "Repetir la toma", "La grabación no pasó el control de calidad."),
+    "repetir_voz": (":material/replay:", "gray", "Repetir la toma", "Quedan menos de 10 segundos sin voz ni golpes. Grabá un minuto sin hablar."),
+}
 
 
 @st.cache_data
@@ -303,6 +336,48 @@ elif seccion == "Analizar audios":
             "fuera_de_dominio": round(ev["ood_trabajo2"]),
         } for a, ev in resultados])
         if len(res):
+            v4 = modelo_version3()
+            if v4:
+                st.subheader("¿Tiene reina?")
+                alto = f"{v4['umbral'] * 100:.1f}".replace(".", ",")
+                bajo = f"{v4.get('umbral_bajo', v4['umbral'] / 2) * 100:.1f}".replace(".", ",")
+                st.caption(f"Veredicto de la {v4['nombre'].split(' · ')[0]} (modelo del valle, sin voz). Puntaje de 0 a 100 %: "
+                           f"desde {alto} % es probable sin reina; hasta {bajo} %, probable con reina; en el medio, no concluyente.")
+                etq_reina = dict(zip(tabla.archivo, tabla.reina))
+                conteo, aciertos, comparables = {}, 0, 0
+                for a, ev in resultados:
+                    clave, pv, ood = veredicto_valle(v4, ev)
+                    icono, color, titulo, texto = VEREDICTOS[clave]
+                    conteo[titulo] = conteo.get(titulo, 0) + 1
+                    with st.container(border=True):
+                        c1, c2 = st.columns([3, 2], vertical_alignment="center")
+                        with c1:
+                            st.markdown(f"**{a.name}**")
+                            st.markdown(f":{color}[{icono} **{titulo}**]  \n{texto}")
+                            li = ev.get("limpieza")
+                            if li:
+                                st.caption(f"Se analizaron los segundos {li['inicio_s']} a {li['fin_s']} de {li['duracion_s']:.0f}: "
+                                           "se sacaron la voz y los golpes del principio y del final, como en el entrenamiento"
+                                           + (f" (revisar: segundo {', '.join(map(str, li['revisar_s']))})." if li["revisar_s"] else "."))
+                            dice = etq_reina.get(a.name)
+                            if dice in ("Con reina", "Sin reina") and clave in ("con", "sin"):
+                                comparables += 1
+                                ok = (clave == "sin") == (dice == "Sin reina")
+                                aciertos += ok
+                                st.caption(("✓ Coincide" if ok else "✗ No coincide") + f" con lo que dice la tabla: {dice.lower()}.")
+                        with c2:
+                            if pv is not None:
+                                st.metric("Puntaje de orfandad", f"{pv * 100:.1f} %".replace(".", ","), border=False,
+                                          help="Probabilidad de 'sin reina' según el modelo. No es un diagnóstico.")
+                                st.progress(min(max(pv, 0.0), 1.0))
+                            else:
+                                st.caption("; ".join(ev["calidad"]))
+                resumen = " · ".join(f"{k}: {v}" for k, v in conteo.items())
+                if comparables:
+                    resumen += f" · coincide con la tabla en {aciertos} de {comparables}"
+                st.info(resumen + ". Ante una alerta, abrí la colmena: el modelo se validó con solo 4 colmenas sin reina.",
+                        icon=":material/hive:")
+
             st.subheader("Resultados")
             st.dataframe(res, hide_index=True, column_config={
                 "archivo": "Archivo", "duracion_s": st.column_config.NumberColumn("Duración (s)", format="%.0f"),
