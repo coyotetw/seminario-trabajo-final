@@ -406,6 +406,48 @@ if seccion == "¿Tiene reina? Subí un audio":
 
 elif seccion == "¿Cómo suena una colmena?":
     st.header("¿Cómo suena una colmena?")
+    st.subheader("Primero: cómo vive una colmena")
+    st.markdown("En una colmena conviven **tres clases de abejas**. La reina mantiene unida a la colonia con sus **feromonas**: "
+                "mientras las obreras las perciben, la colonia funciona normal.")
+    with st.container(horizontal=True):
+        for titulo, texto in [
+            (":material/crown: Reina", "La única hembra fértil: pone hasta **1.500 a 2.000 huevos por día**. Vive **3 a 5 años**, "
+             "pero rinde bien **1 o 2**; por eso el apicultor suele cambiarla cada uno o dos años."),
+            (":material/hive: Obrera", "Hembra que no pone: cría, limpia, defiende y junta néctar y polen. En primavera y verano vive "
+             "**5 a 6 semanas**; las que nacen en otoño (abejas de invierno) viven **4 a 6 meses**."),
+            (":material/male: Zángano", "El macho: solo sirve para fecundar reinas, y muere al hacerlo. Vive unas **8 semanas**. En otoño, "
+             "cuando baja la flor, **las obreras los echan** de la colmena y mueren afuera.")]:
+            with st.container(border=True):
+                st.markdown(f"**{titulo}**")
+                st.markdown(texto)
+    st.markdown("**La colmena no está solo «con reina» o «sin reina»: pasa por estados intermedios.**")
+    st.table(pd.DataFrame({
+        "Estado": ["1. Reina y todo normal", "2. Reina que pierde feromonas", "3. Cambio de reina (reemplazo)",
+                   "4. Dos reinas", "5. Enjambrazón", "6. Sin reina (huérfana)", "7. Sin reina y solo zánganos"],
+        "Qué pasa": [
+            "La reina pone parejo y sus feromonas llegan a toda la colonia.",
+            "La reina envejece o quedó mal fecundada: pone menos y la colonia la nota «débil».",
+            "Las obreras crían una reina nueva sin echar a la vieja.",
+            "Durante el reemplazo, madre e hija pueden convivir un tiempo. Si nacen varias reinas vírgenes, pelean: "
+            "la primera en nacer mata a las otras, muchas veces en sus celdas.",
+            "La reina vieja se va con la mitad o más de las obreras, antes de que nazcan las nuevas. La que se va es la vieja.",
+            "En horas las obreras notan que faltan las feromonas. Si hay larvas de menos de 3 días, crían reinas de emergencia: "
+            "tarda unas 2 semanas en nacer y otras 2 o 3 en empezar a poner.",
+            "Sin larvas jóvenes, a las 3 o 4 semanas aparecen obreras ponedoras: ponen huevos sin fecundar y solo nacen zánganos."],
+        "Qué se ve al abrirla": [
+            "Huevos frescos y cría pareja.", "Cría salteada, pocas celdas con huevo.", "Celdas reales en el centro del panal.",
+            "Celdas reales; a veces dos reinas a la vista.", "Celdas reales en el borde inferior; la colmena queda con menos abejas.",
+            "No hay huevos; celdas reales de emergencia.", "Varios huevos por celda, en las paredes; cría de zángano en celdas de obrera."]}
+    ).set_index("Estado"))
+    st.info("**Qué significa para el modelo.** Hoy el modelo separa solo dos clases: con reina y sin reina. Una colmena con reina que se "
+            "está preparando para cambiarla o para enjambrar puede **sonar distinta aunque tenga reina**, y eso puede explicar algunas "
+            "falsas alarmas. Además, las reinas vírgenes emiten sonidos propios (*tooting* y *quacking*, cerca de **400 a 500 Hz**, "
+            "una de las bandas que mira el modelo), y una colmena huérfana hace 2 días no suena igual que una con obreras ponedoras. "
+            "Por eso, en las próximas tomas conviene **anotar el estado con detalle** (reina vieja, celdas reales, huevos, obreras "
+            "ponedoras) para, con más datos, pasar de dos clases a varios estados.", icon=":material/lightbulb:")
+    st.caption("Fuentes: Winston, M. L. (1987), *The Biology of the Honey Bee*, Harvard University Press; charla con Mirko Schivi.")
+
+    st.subheader("El sonido del zumbido")
     st.markdown(
         "Un **hertz (Hz)** es *una vez por segundo*. Una abeja obrera bate las alas unas **230 a 250 veces por segundo**: "
         "por eso su aleteo suena a unos **250 Hz**, y ese es el «tono» del zumbido. El aleteo no es un tono puro: también suena "
