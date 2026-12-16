@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 import bee_features as bf  # noqa: E402
 import nucleo as nu  # noqa: E402
 import limpiar_voz  # noqa: E402
+import curvas  # noqa: E402
 import diseno_web as dw  # noqa: E402
 import simulacion_colmena as sim  # noqa: E402
 
@@ -64,11 +65,89 @@ def diagnosticar(contenido, nombre):
     out = {"x": x[: bf.SR * 30], "duracion_s": q["duracion_s"], "calidad": nu.problemas_calidad(q, f)}
     xl, info = limpiar_voz.limpiar(x)
     out["limpieza"] = info
+    out["actividad"] = limpiar_voz.actividad(x)
+    out["segundos"] = curvas.por_segundo(x)
+    if info["limpio_s"] >= 10:
+        out["espectro"] = curvas.espectro_relativo(x[info["inicio_s"] * bf.SR: info["fin_s"] * bf.SR])
     if xl is not None:
         fl = bf.extraer(xl)
         out["features"] = fl
         out["calidad_limpio"] = nu.problemas_calidad(bf.calidad(xl), fl)
     return out
+
+
+@st.cache_data
+def curvas_referencia():
+    ruta = PROCESADOS / "curvas_referencia.json"
+    return json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else None
+
+
+VERDE, ROJO, TINTA, GRIS, AMARILLO = "#2e7d32", "#c62828", "#212121", "#9e9e9e", "#f9a825"
+
+
+def _estilo(ax):
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", color="0.9", lw=0.6)
+    ax.tick_params(labelsize=8)
+
+
+def grafico_forma(d):
+    """Forma del zumbido de esta colmena sobre la franja de las colmenas con reina del valle."""
+    ref = curvas_referencia()
+    f, s = d["espectro"]
+    fig, ax = plt.subplots(figsize=(9, 3.4))
+    for (lo, hi), t in zip(curvas.PICOS, ("pico principal", "segundo pico")):
+        ax.axvspan(lo, hi, color=AMARILLO, alpha=0.13, lw=0)
+        ax.text((lo + hi) / 2, 0.98, t, transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="0.35")
+    if ref:
+        fr = np.array(ref["f"])
+        ax.fill_between(fr, ref["con_p10"], ref["con_p90"], color=VERDE, alpha=0.15, lw=0,
+                        label=f"colmenas con reina del valle (8 de cada 10 de las {ref['n_con']})")
+        ax.plot(fr, ref["con_mediana"], color=VERDE, lw=1.6, label="colmena con reina típica")
+        ax.plot(fr, ref["sin_promedio"], color=ROJO, lw=1.6, ls="--", label=f"promedio de las {ref['n_sin']} sin reina")
+    ax.plot(f, s, color=TINTA, lw=2.4, label="esta colmena")
+    ax.set_xlim(curvas.F_MIN, curvas.F_MAX)
+    ax.set_xlabel("frecuencia (Hz): más a la derecha, más agudo", fontsize=9)
+    ax.set_ylabel("energía (dB)", fontsize=9)
+    _estilo(ax)
+    ax.legend(fontsize=8, frameon=False, loc="lower left")
+    fig.tight_layout()
+    return fig
+
+
+def grafico_segundos(d):
+    """Arriba: dónde hubo voz o golpes. Abajo: los dos picos segundo a segundo frente a una colmena con reina típica."""
+    li, act, sg = d["limpieza"], d["actividad"], d["segundos"]
+    ref = referencia_con_reina()
+    t_act = np.arange(len(act)) + 0.5
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(9, 4.6), sharex=True, gridspec_kw={"height_ratios": [1, 1.4]})
+    for a in (a1, a2):
+        if li["limpio_s"] >= 10:
+            a.axvspan(li["inicio_s"], li["fin_s"], color=VERDE, alpha=0.08, lw=0)
+        _estilo(a)
+    a1.plot(t_act, act, color=GRIS, lw=1.4)
+    a1.fill_between(t_act, limpiar_voz.UMBRAL, act, where=act >= limpiar_voz.UMBRAL, color=ROJO, alpha=0.35, lw=0,
+                    label="voz, golpes o ruidos")
+    a1.axhline(limpiar_voz.UMBRAL, color=ROJO, lw=0.8, ls=":")
+    a1.set_ylabel("saltos de\nruido (dB)", fontsize=9)
+    a1.set_title("Verde: los segundos que se analizaron", fontsize=9, loc="left", color=VERDE)
+    a1.legend(fontsize=8, frameon=False, loc="upper center")
+    t = np.arange(len(sg["vol"])) + 0.5
+    dentro = (t >= li["inicio_s"]) & (t <= li["fin_s"])
+    for (lo, hi), color, nombre in zip(curvas.PICOS, (TINTA, "#8d6e63"), ("pico principal", "segundo pico")):
+        clave = f"{lo}_{hi}"
+        v = pd.Series(sg["picos"][clave]).rolling(5, center=True, min_periods=2).mean().to_numpy()   # promedio de 5 s
+        a2.plot(t, v, color=GRIS, lw=1, alpha=0.5)
+        a2.plot(t, np.where(dentro, v, np.nan), color=color, lw=2.2, label=f"{nombre} ({lo}–{hi} Hz)")
+        if ref is not None:
+            r = 10 * ref[f"banda_{clave}"].median()
+            a2.axhline(r, color=color, lw=1.2, ls="--")
+    a2.set_ylabel("energía del pico\n(dB, promedio de 5 s)", fontsize=9)
+    a2.set_xlabel("segundos de la grabación", fontsize=9)
+    a2.plot([], [], color=GRIS, lw=1.2, ls="--", label="colmena con reina típica (cada pico)")
+    a2.legend(fontsize=8, frameon=False, loc="lower center", ncol=3)
+    fig.tight_layout()
+    return fig
 
 
 def devolucion_bandas(fl, clave):
@@ -278,11 +357,14 @@ if seccion == "¿Tiene reina? Subí un audio":
                                   "la reina o celdas reales. Si no hay huevos, la colmena probablemente quedó huérfana.")
                 elif clave == "con":
                     puntos.append("**Qué hacer:** no hace falta priorizarla. Seguí con la revisión de siempre.")
+                elif clave == "no_concluyente_ood":
+                    puntos.append("**Qué hacer:** el puntaje no es confiable porque el sonido es muy distinto al de las "
+                                  "grabaciones del valle. Grabá de nuevo en la piquera con el celular, siguiendo el protocolo.")
                 else:
                     cerca = "sin reina" if p is not None and p >= (alto + bajo) / 2 else "con reina"
                     puntos.append(f"El puntaje quedó entre los dos límites, más cerca de **{cerca}**. "
                                   "Repetí la grabación otro día, a la misma hora, o inspeccioná la colmena.")
-                if ood is not None and ood > 5:
+                if ood is not None and 5 < ood <= 20:
                     puntos.append(f"Ojo: el {ood:.0f} % de las medidas está fuera de lo que el modelo conoce "
                                   "(otro micrófono, viento, colmena muy distinta). Tomalo con más cautela.")
             for t in puntos:
@@ -292,6 +374,21 @@ if seccion == "¿Tiene reina? Subí un audio":
                        f"colmenas sin reina, con {v4['metricas']['colmena_no_vista']['falsas_alarmas']} falsas alarmas en "
                        f"{v4['metricas']['colmena_no_vista']['n_con_reina']} con reina. Son pocas colmenas sin reina: es una ayuda "
                        "para decidir qué colmena revisar primero, no un diagnóstico.")
+            st.subheader("Gráficos")
+            if "espectro" in d:
+                st.markdown("**La forma del zumbido.** Cuánta energía tiene cada tono. La línea negra es esta colmena; "
+                            "la franja verde, dónde caen las colmenas con reina del valle. Si la línea negra se mete por "
+                            "debajo de la franja en las zonas amarillas (sobre todo en el pico principal), se parece a las sin reina.")
+                fig = grafico_forma(d)
+                st.pyplot(fig, alt="Forma del zumbido de esta colmena comparada con las colmenas con y sin reina del valle.")
+                plt.close(fig)
+            st.markdown("**Segundo a segundo.** Arriba, en rojo, los momentos con voz, golpes o ruidos: esos se sacan. "
+                        "Abajo, la fuerza de los dos picos del zumbido a lo largo de la grabación (promediada cada 5 segundos); "
+                        "las líneas punteadas son una colmena con reina típica. Si la línea queda por debajo de su punteada "
+                        "casi todo el tiempo, ese pico está débil.")
+            fig = grafico_segundos(d)
+            st.pyplot(fig, alt="Arriba, ruidos detectados por segundo; abajo, energía de los dos picos del zumbido por segundo.")
+            plt.close(fig)
             with st.expander("Ver el espectrograma"):
                 fig = espectrograma(d["x"])
                 st.pyplot(fig, alt="Espectrograma de los primeros 30 segundos, de 0 a 2.000 Hz.")
