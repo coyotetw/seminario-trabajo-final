@@ -23,6 +23,7 @@ import bee_features as bf  # noqa: E402
 import nucleo as nu  # noqa: E402
 import limpiar_voz  # noqa: E402
 import curvas  # noqa: E402
+import desglose  # noqa: E402
 import diseno_web as dw  # noqa: E402
 import simulacion_colmena as sim  # noqa: E402
 
@@ -270,6 +271,201 @@ def bf_espectro(x, n_fft=1024, hop=512):
     return 10 * np.log10(P[:, :k].T + 1e-12)
 
 
+
+# ---------------------------------------------------------------- de un minuto de audio a 49 características
+EJEMPLOS = nu.RAIZ / "data" / "ejemplos"
+APIARIOS = {"Chacra230": "Chacra 230", "ManClyd": "Man Clyd", "Marzo": "Primer apiario"}
+
+
+def nombre_ejemplo(archivo):
+    """con_reina_1_Chacra230-C18.wav -> Con reina · Chacra 230 · colmena 18"""
+    partes = Path(archivo).stem.split("_")
+    estado = "Con reina" if partes[0] == "con" else "Sin reina"
+    ap, col = partes[-1].split("-")
+    return f"{estado} · {APIARIOS.get(ap, ap)} · colmena {int(col[1:])}"
+
+
+@st.cache_data
+def referencia_real():
+    """Las 49 características de las 53 tomas reales del valle sin voz (49 con reina y 4 sin reina)."""
+    ruta = nu.RAIZ / "data" / "sintetico" / "v3_sin_voz_2026-12-15" / "metadatos.csv"
+    if not ruta.exists():
+        return None
+    m = pd.read_csv(ruta, encoding="utf-8-sig")
+    return m[m.tipo == "real"]
+
+
+@st.cache_data(max_entries=10, show_spinner="Calculando las 49 características…")
+def desglosar(contenido, nombre):
+    with tempfile.TemporaryDirectory() as d:
+        ruta = Path(d) / Path(nombre).name
+        ruta.write_bytes(contenido)
+        x = bf.cargar_wav_16k(ruta)
+    xl, info = limpiar_voz.limpiar(x, minimos=False)
+    d = desglose.desglose(xl if xl is not None else x)
+    d["espectrograma_db"] = d["espectrograma_db"].astype(np.float32)
+    d.update({"x": np.asarray(x[: bf.SR * 60], np.float32), "limpieza": info, "limpio": xl is not None})
+    return d
+
+
+def grafico_onda(x, inicio, ventana):
+    n = max(2, int(ventana * bf.SR))
+    seg = x[int(inicio * bf.SR): int(inicio * bf.SR) + n]
+    fig, ax = plt.subplots(figsize=(9, 2.3))
+    if ventana >= 1:
+        t = inicio + np.arange(len(seg)) / bf.SR
+        ax.plot(t, seg, color=TINTA, lw=0.4)
+        ax.set_xlabel("segundos", fontsize=9)
+    else:
+        t = np.arange(len(seg)) / bf.SR * 1000
+        ax.plot(t, seg, color="0.75", lw=0.8)
+        ax.scatter(t, seg, s=6 if len(seg) > 200 else 14, color=TINTA, zorder=3)
+        ax.set_xlabel(f"milisegundos desde el segundo {inicio:g}", fontsize=9)
+    ax.set_ylabel("presión del aire", fontsize=9)
+    ax.set_yticks([])
+    _estilo(ax)
+    fig.tight_layout()
+    return fig
+
+
+def grafico_espectrograma_instante(d, instante):
+    S, t, f = d["espectrograma_db"], d["t"], d["f"]
+    k = f <= 2000
+    i = int(np.argmin(np.abs(t - instante)))
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 2.9), gridspec_kw={"width_ratios": [3, 1.2]})
+    a1.imshow(S[:, k].T, origin="lower", aspect="auto", cmap="magma", extent=[t[0], t[-1], 0, f[k][-1]],
+              vmin=np.percentile(S[:, k], 5), vmax=np.percentile(S[:, k], 99.5))
+    a1.axvline(t[i], color="white", lw=1.5)
+    a1.set_xlabel("segundos", fontsize=9); a1.set_ylabel("frecuencia (Hz)", fontsize=9); a1.tick_params(labelsize=8)
+    a2.plot(S[i, k], f[k], color=TINTA, lw=1)
+    a2.set_title(f"una columna: segundo {t[i]:.1f}", fontsize=9)
+    a2.set_xlabel("energía (dB)", fontsize=9); a2.set_ylim(0, f[k][-1]); a2.set_yticks([]); a2.tick_params(labelsize=8)
+    _estilo(a2)
+    fig.tight_layout()
+    return fig
+
+
+def grafico_comparacion(nombres, feats, ref):
+    """Cada fila es una característica: puntos verdes = 49 con reina, rombos rojos = 4 sin reina, raya negra = este audio."""
+    con, sin = ref[ref.reina == "con"], ref[ref.reina == "sin"]
+    rng = np.random.default_rng(0)
+    fig, ax = plt.subplots(figsize=(9, 0.42 * len(nombres) + 1.0))
+    for i, n in enumerate(nombres):
+        c = con[n].to_numpy()
+        med, esc = np.median(c), (np.percentile(c, 90) - np.percentile(c, 10)) / 2 + 1e-12
+        z = lambda v: np.clip((np.asarray(v, float) - med) / esc, -3, 3)
+        y = len(nombres) - 1 - i
+        ax.scatter(z(c), y + rng.uniform(-0.15, 0.15, len(c)), s=12, color=VERDE, alpha=0.35, lw=0)
+        ax.scatter(z(sin[n]), np.full(len(sin), y), marker="D", s=30, color=ROJO, zorder=3)
+        ax.scatter([z(feats[n])], [y], marker="|", s=420, color=TINTA, linewidths=2.6, zorder=4)
+    ax.set_yticks(range(len(nombres)), [desglose.ETIQUETAS[n] for n in reversed(nombres)], fontsize=8)
+    ax.axvline(0, color="0.6", lw=0.8, ls=":")
+    ax.set_xticks([-2, 0, 2], ["más bajo", "colmena con reina típica", "más alto"], fontsize=8)
+    ax.set_ylim(-0.7, len(nombres) - 0.3)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+    from matplotlib.lines import Line2D
+    ax.legend(handles=[Line2D([], [], marker="o", ls="", color=VERDE, alpha=0.5, label="49 colmenas con reina del valle"),
+                       Line2D([], [], marker="D", ls="", color=ROJO, label="4 colmenas sin reina"),
+                       Line2D([], [], marker="|", ls="", color=TINTA, markersize=14, markeredgewidth=2.6, label="este audio")],
+              fontsize=8, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0 + 0.9 / (0.42 * len(nombres) + 1.0)), ncol=3)
+    fig.tight_layout()
+    return fig
+
+
+def grafico_grupo(grupo, d, ref):
+    f, F = d["f"], d["features"]
+    if grupo == "Energía por bandas":
+        fig, ax = plt.subplots(figsize=(9, 3.0))
+        etiq = [f"{lo}–{hi}" for lo, hi in bf.BANDAS]
+        val = [100 * 10 ** F[f"banda_{lo}_{hi}"] for lo, hi in bf.BANDAS]
+        ax.bar(etiq, val, color=AMARILLO, edgecolor="0.4", lw=0.5, label="este audio")
+        if ref is not None:
+            con, sin = ref[ref.reina == "con"], ref[ref.reina == "sin"]
+            ax.scatter(etiq, [100 * 10 ** con[f"banda_{lo}_{hi}"].median() for lo, hi in bf.BANDAS], marker="_", s=500,
+                       color=VERDE, linewidths=2.5, zorder=3, label="colmena con reina típica")
+            ax.scatter(etiq, [100 * (10 ** sin[f"banda_{lo}_{hi}"]).mean() for lo, hi in bf.BANDAS], marker="D", s=26,
+                       color=ROJO, zorder=3, label="promedio de las 4 sin reina")
+        for e, v in zip(etiq, val):
+            ax.text(e, v, f"{v:.1f} %".replace(".", ","), ha="center", va="bottom", fontsize=7)
+        ax.set_ylabel("% de la energía", fontsize=9); ax.set_xlabel("banda de frecuencia (Hz)", fontsize=9)
+        ax.tick_params(axis="x", labelsize=7)
+        ax.legend(fontsize=8, frameon=False)
+    elif grupo == "Forma del espectro":
+        fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.0), gridspec_kw={"width_ratios": [2, 1.3]})
+        k = f <= 4000
+        a1.plot(f[k], 10 * np.log10(d["espectro_medio"][k] + 1e-12), color=TINTA, lw=1)
+        c, w, r = F["centroide_media"], F["ancho_banda"], F["rolloff85"]
+        a1.axvspan(max(0, c - w), c + w, color=AMARILLO, alpha=0.2, lw=0, label="ancho de banda")
+        a1.axvline(c, color=ROJO, lw=1.6, label=f"centroide: {c:.0f} Hz")
+        a1.axvline(r, color=VERDE, lw=1.6, ls="--", label=f"rolloff 85 %: {r:.0f} Hz")
+        a1.set_xlabel("frecuencia (Hz)", fontsize=9); a1.set_ylabel("energía (dB)", fontsize=9)
+        a1.legend(fontsize=7, frameon=False)
+        a2.plot(d["t"], d["centroide"], color=ROJO, lw=0.6)
+        a2.set_title("el centroide, ventana por ventana", fontsize=9); a2.set_xlabel("segundos", fontsize=9)
+        _estilo(a2)
+        ax = a1
+    elif grupo == "Volumen en el tiempo":
+        fig, ax = plt.subplots(figsize=(9, 2.8))
+        v = d["volumen"]
+        ax.plot(d["t"], v, color=TINTA, lw=0.6)
+        ax.axhline(np.percentile(v, 50), color=VERDE, lw=1.4, label="volumen normal (mediana)")
+        ax.axhline(np.percentile(v, 95), color=ROJO, lw=1.4, ls="--", label="volumen de los picos (el 5 % más fuerte)")
+        ax.set_xlabel("segundos", fontsize=9); ax.set_ylabel("volumen", fontsize=9); ax.set_yticks([])
+        ax.legend(fontsize=8, frameon=False)
+    elif grupo == "MFCC (timbre)":
+        fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.0), gridspec_kw={"width_ratios": [2, 1.2]})
+        m = d["mfcc"]
+        mz = (m - m.mean(axis=1, keepdims=True)) / (m.std(axis=1, keepdims=True) + 1e-12)   # cada fila respecto de su promedio
+        a1.imshow(mz, aspect="auto", origin="lower", cmap="RdBu_r", extent=[d["t"][0], d["t"][-1], 0.5, 13.5], vmin=-3, vmax=3)
+        a1.set_xlabel("segundos", fontsize=9); a1.set_ylabel("coeficiente MFCC", fontsize=9)
+        a1.set_title("cómo cambia el timbre (rojo: más que su promedio; azul: menos)", fontsize=9)
+        a2.barh(range(1, 14), m.mean(axis=1), color=AMARILLO, edgecolor="0.4", lw=0.5)
+        a2.invert_yaxis(); a2.set_yticks(range(1, 14)); a2.set_title("promedio de cada uno", fontsize=9)
+        _estilo(a2)
+        ax = a1
+    else:  # ritmo
+        fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 2.9), gridspec_kw={"width_ratios": [2, 1.3]})
+        sel = d["t"] <= 20
+        a1.plot(d["t"][sel], d["envolvente"][sel], color=TINTA, lw=0.7)
+        a1.set_title("intensidad del zumbido (180–500 Hz), primeros 20 s", fontsize=9); a1.set_xlabel("segundos", fontsize=9)
+        a1.set_yticks([])
+        fm, M = d["modulacion"]
+        k = (fm >= 0.25) & (fm <= 15)
+        a2.plot(fm[k], M[k] / M[k].sum(), color=TINTA, lw=0.7)
+        for (lo, hi), c in zip(bf.MOD_BANDAS, (VERDE, AMARILLO, ROJO)):
+            a2.axvspan(lo, hi, color=c, alpha=0.15, lw=0)
+        a2.set_xscale("log"); a2.set_xticks([0.25, 1, 2, 6, 15], ["0,25", "1", "2", "6", "15"])
+        a2.set_xlabel("veces por segundo", fontsize=9); a2.set_yticks([])
+        a2.set_title("lento · medio · rápido", fontsize=9)
+        _estilo(a2)
+        ax = a1
+    _estilo(ax)
+    fig.tight_layout()
+    return fig
+
+
+EXPLICA_GRUPO = {
+    "Energía por bandas": "Se reparte toda la energía del sonido en **10 franjas de frecuencia** y se mide qué porcentaje cae en cada "
+        "una. Es como mirar el ecualizador de un equipo de música. En una colmena casi todo cae entre 120 y 500 Hz, donde está el aleteo. "
+        "Se usa el porcentaje y no el volumen, para que no importe si el teléfono estaba más cerca o más lejos.",
+    "Cocientes": "Comparan **dos franjas entre sí**: cuántas veces más energía tiene una que la otra. "
+        "El primero compara el grave y el agudo del zumbido (la hipótesis de la literatura); el segundo detecta **viento** "
+        "(mucha energía por debajo de 120 Hz); el tercero, si hay **ruidos agudos** (voz, pájaros, golpes).",
+    "Forma del espectro": "Resumen de la forma de la curva de energía: el **centroide** es su centro de gravedad (si el sonido es más "
+        "grave o más agudo); el **ancho de banda**, cuánto se desparrama alrededor; el **rolloff**, hasta dónde llega el 85 % de la "
+        "energía; la **planitud**, si suena a tono (como un diapasón) o a ruido (como una radio sin señal). "
+        "El desvío del centroide mide cuánto cambia el sonido en el tiempo.",
+    "Volumen en el tiempo": "Miden si el volumen es **parejo** o **sube y baja**, y si hay **picos** (golpes, manipulación). "
+        "Una colmena tranquila suena pareja; los golpes y la voz hacen picos.",
+    "MFCC (timbre)": "Los **MFCC** describen el **timbre**: lo que hace que una guitarra y un piano suenen distinto aunque toquen la "
+        "misma nota. Imitan cómo escucha el oído humano (más detalle en los graves). Son 13 coeficientes; de cada uno se guarda el "
+        "**promedio** y la **variación** en el tiempo: 26 medidas.",
+    "Ritmo del zumbido": "Miran cómo **late** la intensidad del zumbido: si cambia lento (cada uno a cuatro segundos), a ritmo medio o "
+        "rápido. Una colmena agitada o en movimiento puede tener otro ritmo.",
+}
+
+
 # ---------------------------------------------------------------- encabezado
 st.html(dw.cabecera("Detección acústica de colmenas sin reina · Valle Inferior del Río Chubut"))
 
@@ -485,23 +681,109 @@ elif seccion == "¿Cómo suena una colmena?":
         st.image(str(fig_real), caption="Arriba, simulado; abajo, la colmena 18 (con reina) y la 19 (sin reina) de la chacra 230, "
                  "grabadas el mismo día con el mismo teléfono.")
 
-    st.subheader("¿Qué características tiene un sonido?")
+    st.subheader("De un minuto de sonido a 49 características")
     st.markdown(
-        "Para la computadora, un minuto de audio son **960.000 números**: la presión del aire medida 16.000 veces por segundo. "
-        "La **transformada de Fourier** separa ese sonido en frecuencias y muestra cuánta energía hay en cada una, momento a momento "
-        "(eso es el espectrograma). Se podrían calcular miles de medidas; el modelo usa **49**, elegidas para que tengan sentido en una "
-        "colmena, **no dependan del volumen** y el teléfono las calcule igual que la computadora.")
-    st.table(pd.DataFrame({
-        "Grupo": ["Energía por bandas", "Cocientes", "Forma del espectro", "Volumen en el tiempo", "MFCC", "Modulación"],
-        "Cantidad": [10, 3, 5, 2, 26, 3],
-        "Qué mide": ["Qué parte del sonido cae en cada franja: 0–120, 120–180, 180–285, 285–410, 410–500, 500–700, 700–1000, "
-                     "1000–2000, 2000–4000 y 4000–8000 Hz",
-                     "Grave contra agudo del zumbido (180–285 / 285–500 Hz), viento (0–120 / 180–500 Hz) y agudos contra graves",
-                     "Centro de gravedad del sonido (centroide) y su variación, ancho de banda, rolloff y si suena a tono o a ruido",
-                     "Cuánto sube y baja el volumen y si hay golpes o picos",
-                     "El timbre como lo percibe el oído: 13 coeficientes, con su promedio y su variación",
-                     "El ritmo del zumbido: si la intensidad cambia lento, medio o rápido"]}).set_index("Grupo"))
-    st.caption("Total: 49. La duración, el nivel y la saturación no entran al modelo: se usan para el control de calidad de la toma.")
+        "El grabador mide la **presión del aire 16.000 veces por segundo**: cada medición es **un número**. Eso es la "
+        "*frecuencia de muestreo* (16 kHz). **No son 16.000 hertz de sonido ni 16.000 características**: son 16.000 «fotos» por "
+        "segundo de cómo se mueve el aire. Con 16.000 fotos por segundo se pueden registrar sonidos de **hasta 8.000 Hz** "
+        "(siempre la mitad: hacen falta al menos dos fotos por cada vibración). Un minuto son **960.000 números**.")
+    with st.container(horizontal=True):
+        st.metric("Por segundo", "16.000 números", "la presión del aire", delta_color="off", delta_arrow="off", border=True)
+        st.metric("En un minuto", "960.000 números", "la onda de sonido", delta_color="off", delta_arrow="off", border=True)
+        st.metric("Espectrograma", "1.874 × 513", "≈ 960.000 casillas", delta_color="off", delta_arrow="off", border=True,
+                  help="1.874 columnas (una cada 32 milisegundos) por 513 filas (frecuencias de 0 a 8.000 Hz, cada 15,6 Hz).")
+        st.metric("Lo que mira el modelo", "49 números", "resumen del minuto", delta_color="off", delta_arrow="off", border=True)
+    st.markdown("El **espectrograma** no agrega información: **reordena** esos 960.000 números por tiempo y por frecuencia, para que "
+                "se vea dónde está la energía. Después, las 49 características **resumen ese universo en 49 números** que el modelo "
+                "puede comparar entre colmenas. Probalo con una grabación:")
+
+    ejemplos = sorted(EJEMPLOS.glob("*.wav")) if EJEMPLOS.exists() else []
+    opciones = {nombre_ejemplo(e): e for e in ejemplos}
+    with st.container(horizontal=True, vertical_alignment="bottom"):
+        elegido = st.selectbox("Grabación", list(opciones) + ["Subir mi audio"], key="carac_audio")
+        subido = st.file_uploader("Tu audio", type=["wav", "flac", "mp3", "ogg", "m4a"], key="carac_subido") \
+            if elegido == "Subir mi audio" else None
+    if elegido == "Subir mi audio":
+        contenido, nombre = (subido.getvalue(), subido.name) if subido else (None, None)
+    else:
+        contenido, nombre = opciones[elegido].read_bytes(), opciones[elegido].name
+    if contenido is None:
+        st.info("Subí un audio de la colmena (60 segundos) para ver sus características.", icon=":material/upload:")
+    else:
+        d = desglosar(contenido, nombre)
+        ref = referencia_real()
+        st.audio(contenido)
+        lim = d["limpieza"]
+        if not d["limpio"]:
+            st.warning("Quedan menos de 10 segundos sin voz ni golpes: se muestran las características de la grabación completa.")
+        elif lim["limpio_s"] < lim["duracion_s"] - 1:
+            st.caption(f"Se usan los segundos {lim['inicio_s']} a {lim['fin_s']}: el resto tenía voz o golpes y se saca antes de calcular.")
+
+        with st.container(border=True):
+            st.markdown("**Paso 1 · La onda: los números uno por uno**")
+            dur = len(d["x"]) / bf.SR
+            c1, c2 = st.columns([2, 1])
+            ventana = c1.select_slider("Cuánto mirar", options=[30.0, 1.0, 0.1, 0.01], value=1.0, key="carac_ventana",
+                                       format_func=lambda v: {30.0: "30 segundos", 1.0: "1 segundo", 0.1: "una décima",
+                                                              0.01: "una centésima"}[v])
+            inicio = c2.slider("Desde el segundo", 0, max(0, int(dur - ventana)), min(20, max(0, int(dur - ventana))), key="carac_inicio")
+            st.pyplot(grafico_onda(d["x"], inicio, ventana), clear_figure=True)
+            st.caption(f"En pantalla hay **{int(ventana * bf.SR):,} números**".replace(",", ".") +
+                       ". Con una centésima de segundo se ven los 160 puntos sueltos; con 30 segundos son 480.000 y se ven como una mancha.")
+
+        with st.container(border=True):
+            st.markdown("**Paso 2 · El espectrograma: los mismos números, ordenados por tiempo y frecuencia**")
+            instante = st.slider("Instante", 0.0, float(d["t"][-1]), min(20.0, float(d["t"][-1])), 0.5, key="carac_instante",
+                                 format="%.1f s")
+            st.pyplot(grafico_espectrograma_instante(d, instante), clear_figure=True)
+            st.caption("Cada columna del espectrograma resume 64 milisegundos de sonido: cuánta energía hay en cada frecuencia (a la "
+                       "derecha, la columna elegida). Lo claro tiene más energía. El zumbido se ve como franjas horizontales cerca de "
+                       "250 y 500 Hz. Se muestra hasta 2.000 Hz, pero el cálculo llega a 8.000.")
+
+        with st.container(border=True):
+            st.markdown("**Paso 3 · Las 49 características, en 6 grupos**")
+            grupo = st.segmented_control("Grupo", list(desglose.GRUPOS), default="Energía por bandas", required=True,
+                                         key="carac_grupo", label_visibility="collapsed")
+            nombres = desglose.GRUPOS[grupo]
+            st.markdown(f"**{grupo} · {len(nombres)} características.** " + EXPLICA_GRUPO[grupo])
+            if grupo == "Cocientes":
+                with st.container(horizontal=True):
+                    for n, t in zip(nombres, ("Grave / agudo del zumbido", "Viento / zumbido", "Agudos / graves")):
+                        st.metric(t, f"{10 ** d['features'][n]:.2f} veces".replace(".", ","), border=True,
+                                  help=desglose.ETIQUETAS[n])
+            else:
+                st.pyplot(grafico_grupo(grupo, d, ref), clear_figure=True)
+            if ref is not None:
+                ver = nombres
+                if grupo == "MFCC (timbre)":
+                    if not st.toggle("Mostrar también las 13 medidas de variación", key="carac_mfcc_var"):
+                        ver = [n for n in nombres if n.endswith("_media")]
+                st.markdown("**¿Cómo está este audio comparado con las colmenas del valle?**")
+                st.pyplot(grafico_comparacion(ver, d["features"], ref), clear_figure=True)
+                st.caption("Cada fila es una característica. Los puntos verdes son las 49 colmenas con reina del valle; los rombos "
+                           "rojos, las 4 sin reina; la raya negra, este audio. Si una fila separa los rombos rojos de los puntos verdes, "
+                           "esa característica ayuda a distinguir. Ninguna sola los separa del todo: por eso el modelo combina varias.")
+            if grupo in ("Forma del espectro", "MFCC (timbre)"):
+                st.caption("La Versión 4 no usa las medidas de **variación** (el desvío del centroide y de los 13 MFCC): cambian mucho "
+                           "con la voz y los golpes. Usa las otras 35.")
+            with st.expander("Ver los valores de este grupo"):
+                st.dataframe(pd.DataFrame({"Característica": [desglose.ETIQUETAS[n] for n in nombres],
+                                           "Nombre en el código": nombres,
+                                           "Valor": [round(d["features"][n], 3) for n in nombres]}), hide_index=True)
+
+    with st.expander("Ver la tabla de las 49 características"):
+        st.table(pd.DataFrame({
+            "Grupo": ["Energía por bandas", "Cocientes", "Forma del espectro", "Volumen en el tiempo", "MFCC", "Modulación"],
+            "Cantidad": [10, 3, 5, 2, 26, 3],
+            "Qué mide": ["Qué parte del sonido cae en cada franja: 0–120, 120–180, 180–285, 285–410, 410–500, 500–700, 700–1000, "
+                         "1000–2000, 2000–4000 y 4000–8000 Hz",
+                         "Grave contra agudo del zumbido (180–285 / 285–500 Hz), viento (0–120 / 180–500 Hz) y agudos contra graves",
+                         "Centro de gravedad del sonido (centroide) y su variación, ancho de banda, rolloff y si suena a tono o a ruido",
+                         "Cuánto sube y baja el volumen y si hay golpes o picos",
+                         "El timbre como lo percibe el oído: 13 coeficientes, con su promedio y su variación",
+                         "El ritmo del zumbido: si la intensidad cambia lento, medio o rápido"]}).set_index("Grupo"))
+        st.caption("Total: 49. La duración, el nivel y la saturación no entran al modelo: se usan para el control de calidad de la toma.")
+        st.caption("Total: 49. La duración, el nivel y la saturación no entran al modelo: se usan para el control de calidad de la toma.")
 
     st.subheader("¿Se cumple la hipótesis de las bandas?")
     st.markdown(
