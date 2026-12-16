@@ -30,6 +30,7 @@ st.set_page_config(page_title=dw.NOMBRE, page_icon=str(nu.RAIZ / "app" / "www" /
 
 PROCESADOS = nu.RAIZ / "data" / "processed"
 FIG_EVOLUCION = nu.RAIZ / "docs" / "figuras" / "evolucion_modelos.png"
+FIG_AVANCE = nu.RAIZ / "docs" / "figuras" / "avance"
 
 
 # ---------------------------------------------------------------- datos y modelos (en caché)
@@ -272,7 +273,8 @@ def bf_espectro(x, n_fft=1024, hop=512):
 # ---------------------------------------------------------------- encabezado
 st.html(dw.cabecera("Detección acústica de colmenas sin reina · Valle Inferior del Río Chubut"))
 
-SECCIONES = ["¿Tiene reina? Subí un audio", "¿Cómo suena una colmena?", "Analizar audios", "Versiones del modelo", "Dataset del valle"]
+SECCIONES = ["¿Tiene reina? Subí un audio", "¿Por qué importa la abeja?", "¿Cómo suena una colmena?", "Analizar audios",
+             "Versiones del modelo", "Dataset del valle"]
 seccion = st.segmented_control("Sección", SECCIONES, default=SECCIONES[0], required=True, key="seccion",
                                label_visibility="collapsed")
 
@@ -468,17 +470,102 @@ elif seccion == "¿Cómo suena una colmena?":
         st.image(str(fig_hip), caption="Cada punto es una grabación: azul con reina, rombo rojo sin reina.")
     with st.container(horizontal=True):
         st.metric("Warble 225–285 Hz", "AUROC 0,19", "al revés de lo esperado", delta_color="inverse", border=True)
-        st.metric("Rugido 160–200 Hz", "AUROC 0,77", "0,62 dentro de la chacra 230", delta_color="off", border=True)
+        st.metric("Rugido 160–200 Hz", "AUROC 0,77", "0,62 dentro de la chacra 230", delta_color="off", delta_arrow="off", border=True)
         st.metric("2 bandas → 49 medidas", "0,67 → 0,85", "con colmenas no vistas", border=True)
     st.info("**Conclusión:** en el *warble* las colmenas sin reina tienen **menos** energía, no más. En el rugido hay un apoyo parcial "
             "(3 de 4 entre las 10 primeras), en parte por diferencias entre apiarios. Con 4 colmenas sin reina, **la hipótesis de las "
             "bandas no es concluyente**: la falta de reina no está en una sola banda, y el modelo con las 49 medidas separa mejor.",
             icon=":material/lightbulb:")
 
-# ================================================================ 1. evolución
+# ================================================================ 1. por qué importa la abeja
+elif seccion == "¿Por qué importa la abeja?":
+    st.header("¿Por qué importa la abeja?")
+    with st.container(horizontal=True):
+        st.metric("Apicultores en Argentina", "22.330", border=True, help="Registro Nacional de Productores Apícolas (RENAPA), 2025.")
+        st.metric("Colmenas en Argentina", "4,2 millones", border=True, help="RENAPA, 2025.")
+        st.metric("Miel exportada en 2023", "75.647 t", "183,5 millones de US$", delta_color="off", delta_arrow="off", border=True,
+                  help="Secretaría de Agricultura con datos del INDEC.")
+        st.metric("Valor de la polinización", "4.437 millones de US$", "27 cultivos, 22 % de su valor", delta_color="off", delta_arrow="off",
+                  border=True, help="Basualdo y Cavigliasso (2023), Revista de la Sociedad Entomológica Argentina.")
+    st.markdown(
+        "Argentina está entre los mayores productores y exportadores de miel del mundo. Pero lo que más vale de la abeja "
+        "**no es la miel, es la polinización**: los insectos polinizadores aportan unas **24 veces** lo que se exporta de miel. "
+        "Sin ellos rinden menos la soja, el girasol, los frutales y las semillas.")
+    fig = FIG_AVANCE / "importancia_abeja.png"
+    if fig.exists():
+        st.image(str(fig), alt="A la izquierda, el valor de la polinización (4.437 millones de dólares) frente a las exportaciones "
+                 "de miel (184 millones). A la derecha, la miel de Chubut (73 toneladas) frente a la del país (75.000 toneladas).")
+    st.subheader("En Chubut")
+    with st.container(horizontal=True):
+        st.metric("Apicultores", "unos 170", border=True)
+        st.metric("Colmenas", "unas 6.500", border=True)
+        st.metric("Miel por año", "unas 73 t", "cerca del 0,1 % del país", delta_color="off", delta_arrow="off", border=True,
+                  help="Gobierno del Chubut (2023).")
+    st.markdown(
+        "- **En el Producto Bruto Geográfico (PBG) de Chubut** la apicultura no se mide por separado: queda dentro del sector "
+        "agropecuario, que pesa poco al lado del petróleo, la pesca, la industria y los servicios. Una cuenta propia, a precios "
+        "de exportación, da un valor directo de unos **140.000 a 175.000 dólares por año**: es un orden de magnitud, no un dato oficial.\n"
+        "- **En el PBI nacional** la miel es una fracción muy chica (centésimas de punto).\n"
+        "- **Lo que importa es lo indirecto:** en el Valle Inferior del Río Chubut la apicultura es de pequeños productores, que además "
+        "venden núcleos y reinas, y las abejas polinizan frutales, pasturas y huertas del valle.")
+    st.info("**Por qué sirve este proyecto.** Una colmena que pierde la reina y no se detecta a tiempo se debilita y puede perderse. "
+            "Hoy, para saberlo, hay que abrirla: con frío y viento eso cuesta tiempo y estresa a las abejas. "
+            "Escucharla un minuto ayuda a decidir **cuáles revisar primero**.")
+    with st.expander("Fuentes"):
+        st.markdown(
+            "- Secretaría de Agricultura, Ganadería y Pesca (15/10/2025): [exportaciones apícolas y RENAPA](https://www.argentina.gob.ar/node/482626)\n"
+            "- Secretaría de Agricultura: [Exportaciones de miel, datos INDEC](https://alimentosargentinos.magyp.gob.ar/HomeAlimentos/economias-regionales/producciones-regionales/informes/Exportaciones_de_miel.pdf)\n"
+            "- Basualdo, M. y Cavigliasso, P. (2023). [Valoración económica de la polinización entomófila en cultivos de la Argentina]"
+            "(https://www.redalyc.org/journal/3220/322074452013/html/). *Rev. Soc. Entomológica Argentina*, 82(1)\n"
+            "- Gobierno del Chubut, en [Radio 3 Cadena Patagonia (26/08/2023)](https://radio3cadenapatagonia.com.ar/chubut-genera-una-produccion-de-73-toneladas-de-miel-al-ano/)\n"
+            "- Ministerio de Producción del Chubut: [Apicultura](https://produccion.chubut.gov.ar/apicultura)")
+
+# ================================================================ 3. versiones
 elif seccion == "Versiones del modelo":
-    st.header("Cómo evolucionó el modelo: tres versiones")
-    st.markdown("Tres versiones para la misma pregunta: **¿se puede saber por el sonido si una colmena perdió la reina?**")
+    st.header("Cómo evolucionó el modelo")
+    st.subheader("Cómo se entrenó y cómo se probó cada versión")
+    st.markdown("Para que un modelo aprenda se le dan audios con la respuesta conocida (**entrenar**). Para saber si aprendió, "
+                "se lo prueba con audios que **no escuchó** (**probar**). Lo que más importa es **qué audios se dejan para probar**.")
+    def _fig(nombre, alt):
+        f = FIG_AVANCE / nombre
+        if f.exists():
+            st.image(str(f), alt=alt)
+    _fig("reparto_entrenamiento.png", "Reparto de los audios: Versión 1, 70 % entrenar, 15 % validación y 15 % probar; Versión 2, "
+         "75 % entrenar y 25 % probar; versiones 3 y 4, 98 % entrenar y 2 % probar, una colmena por vez.")
+    st.markdown(
+        "- **Versión 1 (California):** 70 % para entrenar, 15 % para ajustar y 15 % para probar, **al azar**. Trozos de la misma "
+        "colmena y del mismo día quedaban en las dos partes: el modelo reconocía la colmena y la fecha, no la reina.\n"
+        "- **Versión 2 (California corregida):** se aparta una colmena entera (1 de 4, alrededor del 25 %) y se prueba con ella.\n"
+        "- **Versiones 3 y 4 (valle):** se aparta una colmena con sus variantes, se entrena con el resto (98 %) y se prueba con su "
+        "grabación real. Se repite 51 veces, una por colmena.\n\n"
+        "Después de medir así, el modelo final que usan la app y la web se entrena con **todos** los audios.")
+    _fig("evaluacion_azar_vs_colmena_nueva.png", "AUROC mezclando al azar frente a probar con una colmena nueva: California 0,99 "
+         "contra 0,39; valle Versión 3 0,99 contra 0,85; valle Versión 4 0,94 con colmena nueva.")
+    st.caption("Si se le pasa al modelo un audio que ya usó para entrenar, casi siempre acierta porque ya lo escuchó: eso no prueba "
+               "nada. Todos los números de esta sección son con colmenas que el modelo no había escuchado.")
+
+    st.subheader("El problema de los pocos audios sin reina")
+    _fig("desbalance.png", "Desbalance: 6,5 a 1 en la Versión 1, 5,1 a 1 en la Versión 2, 12,2 a 1 en las grabaciones reales del "
+         "valle y 3,3 a 1 con variantes. En la Versión 4 un audio sin reina pesa 2,17 y uno con reina 0,65.")
+    st.markdown(
+        "En el valle hay 49 grabaciones con reina y solo 4 sin reina: **12 por cada una**. Un modelo entrenado así aprende que casi "
+        "siempre conviene decir «con reina». Se compensó de tres formas:\n\n"
+        "1. **Variantes de los audios sin reina:** versiones con cambios pequeños (velocidad, graves, volumen, algo de ruido). "
+        "A las sin reina se les hicieron más: se pasó de 12 a 1 a **3,3 a 1**. *Son variantes de las mismas 4 colmenas, no colmenas nuevas.*\n"
+        "2. **Más peso a los audios sin reina:** al entrenar, cada uno cuenta **3,3 veces más** que uno con reina.\n"
+        "3. **Un umbral a medida:** no se avisa desde el 50 %, sino desde el punto que mejor separa los dos grupos (**15 %**).")
+
+    st.subheader("Resultados de las cuatro versiones")
+    _fig("evolucion_versiones.png", "Colmenas sin reina detectadas: Versión 1, 2 de 4; Versión 2, 1 de 4; Versión 3, 3 de 4; "
+         "Versión 4, 4 de 4. Falsas alarmas en 49 con reina: 21, 7, 6 y 9.")
+    _fig("puntajes_v4.png", "Puntaje de las 53 grabaciones del valle con la Versión 4, de mayor a menor. Las 4 sin reina quedan en "
+         "los lugares 1, 3, 4 y 13, por encima del umbral de 15 %.")
+    st.markdown("La Versión 4 encuentra las 4 colmenas sin reina del valle con 9 falsas alarmas: **revisando 13 de 53 colmenas se "
+                "las encuentra a todas**. Con solo 4 casos sin reina, el resultado todavía hay que confirmarlo con más colmenas.")
+
+    st.divider()
+    st.subheader("Las tres primeras versiones en detalle")
+    st.markdown("Las tres primeras versiones para la misma pregunta: **¿se puede saber por el sonido si una colmena perdió la reina?**")
     ev = pd.DataFrame(nu.EVOLUCION).rename(columns={
         "trabajo": "Versión", "datos": "Datos", "modelo": "Modelo", "particion": "Cómo se evaluó",
         "reportaba": "Qué reportaba", "errores": "Problemas", "colmena_no_vista": "Con una colmena que no vio"})

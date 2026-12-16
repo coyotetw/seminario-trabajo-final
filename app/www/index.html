@@ -121,6 +121,21 @@
     </section>
 
     <section class="tarjeta">
+      <h2>Sobre el proyecto</h2>
+      <details class="mas">
+        <summary>¿Por qué importa la abeja?</summary>
+        <p>En Argentina hay unos 22.300 apicultores y 4,2 millones de colmenas; en 2023 se exportaron 75.647 toneladas de miel por 183,5 millones de dólares. Pero lo que más vale es la polinización: unos 4.437 millones de dólares por año en 27 cultivos, unas 24 veces lo que se exporta de miel.</p>
+        <p>En Chubut hay unos 170 apicultores y 6.500 colmenas, que producen unas 73 toneladas por año (cerca del 0,1 % del país). La apicultura no se mide por separado en el Producto Bruto Geográfico provincial: su valor directo es chico, pero es una actividad de pequeños productores que además poliniza frutales, pasturas y huertas del valle.</p>
+        <p class="nota">Fuentes: Secretaría de Agricultura (2025), INDEC, Basualdo y Cavigliasso (2023), Gobierno del Chubut (2023).</p>
+      </details>
+      <details class="mas">
+        <summary>¿Cómo se entrenó el modelo?</summary>
+        <p>Se usaron 53 grabaciones de 51 colmenas del valle: 49 con reina y solo 4 sin reina. Para que el modelo no aprenda a decir siempre «con reina», se hicieron más variantes de los audios sin reina (velocidad, graves, volumen, algo de ruido), se les dio más peso al entrenar y el aviso salta desde un puntaje de 15 %, no desde 50 %.</p>
+        <p>Para medirlo se apartó una colmena por vez (se entrenó con el 98 % y se probó con la colmena que el modelo no había escuchado), 51 veces. Así encontró las 4 colmenas sin reina con 9 falsas alarmas en 49. Con tan pocas colmenas sin reina, todavía hay que confirmarlo: por eso sirven tus tomas.</p>
+      </details>
+    </section>
+
+    <section class="tarjeta">
       <h2>Modelos</h2>
       <div id="lista-modelos"></div>
       <p class="ayuda">Cuando el notebook de la Etapa 2 genere <code>modelo_referencia.json</code>, o el script del valle genere <code>modelo_virch.json</code>, copialo al teléfono e instalalo acá. No hace falta una app nueva.</p>
