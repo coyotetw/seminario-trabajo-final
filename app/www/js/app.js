@@ -1,6 +1,7 @@
 import { extraer, calidad, espectrograma, NOMBRES, VERSION } from './features.js';
 import { cargarModelo, predecir, fueraDeDominio, esPerfil } from './modelo.js';
 import { grabar, leerArchivo, aWav } from './audio.js';
+import { limpiar } from './limpieza.js';
 
 const $ = s => document.querySelector(s);
 const pct = v => `${Math.round(v * 100)} %`;
@@ -134,7 +135,9 @@ function cambiarModo(modo) {
 function analizar(x, origen) {
   const q = calidad(x);
   const f = extraer(x);
-  estado.ultima = { x, q, f, origen, fecha: new Date().toISOString() };
+  const li = limpiar(x);                       // como el conjunto de entrenamiento de la Versión 4
+  const fl = li.x ? extraer(li.x) : null;
+  estado.ultima = { x, q, f, li, fl, origen, fecha: new Date().toISOString() };
   mostrarResultado();
   if (estado.modo === 'virch') { $('#etiquetado').hidden = false; $('#guardado').textContent = ''; }
   $('#resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -162,7 +165,7 @@ const veredicto = (cls, icono, titulo, texto) =>
   `<div class="veredicto ${cls}"><span class="icono" aria-hidden="true">${icono}</span><div><strong>${titulo}</strong><p>${texto}</p></div></div>`;
 
 function mostrarResultado() {
-  const { q, f, origen } = estado.ultima;
+  const { q, f, li, fl, origen } = estado.ultima;
   const m = estado.modelos[estado.modo];
   const ctrl = controles(q, f);
   const qcOk = ctrl.every(c => c.ok);
@@ -227,9 +230,14 @@ function mostrarResultado() {
       ${ref ? `<p class="meta">Para comparar, el modelo de California le da a esta toma ${pct(predecir(ref, f))} de señal de orfandad (con colmenas que no conoce acierta casi como tirar una moneda).</p>` : ''}
     </details>`;
   } else {
-    const p = predecir(m, f), ood = fueraDeDominio(m, f);
     const bajo = m.umbral_bajo ?? m.umbral / 2, c = m.metricas?.colmena_no_vista ?? {};
     html += `<p class="sello">${m.nombre}</p>`;
+    if (!fl) {
+      html += veredicto('v-neutro', '↻', 'Repetir la toma',
+        `Quedan solo ${li.limpio} segundos sin voz ni golpes. Grabá un minuto entero sin hablar y sin tocar la colmena.`);
+    } else {
+    const p = predecir(m, fl), ood = fueraDeDominio(m, fl);
+    html += `<p class="ayuda">Se analizaron los segundos ${li.inicio} a ${li.fin} de ${num(li.duracion, 0)}: se sacaron la voz y los golpes del principio y del final, como en el entrenamiento.${li.medio.length ? ` Puede haber voz en el segundo ${li.medio.join(', ')}.` : ''}</p>`;
     html += `<div class="medida"><span class="cifra">${pct(p)}<small>puntaje de orfandad</small></span>${escala(p, m.umbral, bajo)}</div>`;
     html += ood > 20 ? veredicto('v-neutro', '?', 'No concluyente', 'El audio no se parece a las tomas de entrenamiento. Repetí siguiendo el protocolo.')
       : p >= m.umbral ? veredicto('v-alerta', '!', 'Probable huérfana', 'Revisá esta colmena primero: buscá huevos y celdas reales.')
@@ -239,6 +247,7 @@ function mostrarResultado() {
       <p>Se entrenó con ${m.entrenado_con}. Probado con colmenas que no conocía, separa con y sin reina con un AUROC de ${num(c.auroc, 2)} (0,5 = azar)
       y avisó en ${c.sin_reina_detectadas} de ${c.n_sin_reina} colmenas sin reina, con ${c.falsas_alarmas} falsas alarmas en ${c.n_con_reina} con reina.</p>
       <p>Todavía son pocas colmenas sin reina: usalo para decidir qué colmena revisar primero, no para reemplazar la revisión. Contanos abajo qué viste al abrirla.</p></details>`;
+    }
   }
 
   html += `<h3>Espectrograma</h3>
@@ -469,8 +478,8 @@ async function cargarLote(files) {
     $('#msg-lote').textContent = `Analizando ${i + 1} de ${files.length}: ${file.name}`;
     try {
       const { x } = await leerArchivo(file);
-      const q = calidad(x), f = extraer(x);
-      lote.push({ file, x, q, f, ...leerNombre(file.name), problemas: problemasCalidad(q, f) });
+      const q = calidad(x), f = extraer(x), li = limpiar(x), fl = li.x ? extraer(li.x) : null;
+      lote.push({ file, x, q, f, fl, ...leerNombre(file.name), problemas: problemasCalidad(q, f) });
     } catch (err) {
       lote.push({ file, error: err.message });
     }
@@ -480,11 +489,12 @@ async function cargarLote(files) {
   $('#lote').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function estimaciones(f) {
+function estimaciones(f, fl) {
   const out = [];
   const v = estado.modelos.virch, r = estado.modelos.referencia;
   if (v && esPerfil(v)) out.push(`suena más distinta que el ${pct(predecir(v, f))} de las colmenas con reina del valle`);
-  else if (v) out.push(`Versión 3 (valle): ${pct(predecir(v, f))} de señal de orfandad`);
+  else if (v && fl) out.push(`${v.nombre.split(' · ')[0]} (valle, sin voz): ${pct(predecir(v, fl))} de señal de orfandad`);
+  else if (v) out.push('valle: quedan menos de 10 s sin voz, repetir la toma');
   if (r) out.push(`California: ${pct(predecir(r, f))} de señal de orfandad`);
   return out.join(' · ');
 }
@@ -494,7 +504,7 @@ function pintarLote() {
     ? `<div class="lote-fila"><div class="lote-nombre">${l.file.name}</div><p class="lote-info">No se pudo leer: ${l.error}</p></div>`
     : `<div class="lote-fila${l.simulada ? ' simulada' : ''}">
         <div class="lote-nombre">${l.file.name}${l.simulada ? '<span class="etiqueta-sim">SIMULADA · no entra al modelo</span>' : ''}</div>
-        <p class="lote-info">${num(l.q.duracion_s, 0)} s · ${l.problemas.length ? 'Calidad: ' + l.problemas.join(' ') : 'calidad OK'}<br>${estimaciones(l.f)}</p>
+        <p class="lote-info">${num(l.q.duracion_s, 0)} s · ${l.problemas.length ? 'Calidad: ' + l.problemas.join(' ') : 'calidad OK'}<br>${estimaciones(l.f, l.fl)}</p>
         <div class="lote-campos">
           <label>Colmena<input type="number" min="1" inputmode="numeric" data-i="${i}" data-campo="colmena" value="${l.colmena ?? ''}"></label>
           <div class="reina-sel" role="radiogroup" aria-label="Reina">

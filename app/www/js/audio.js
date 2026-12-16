@@ -48,7 +48,8 @@ export async function leerArchivo(file) {
   const cab = cabeceraWav(buf);
   const off = new OfflineAudioContext(1, 1, SR);           // decodifica directo a 16 kHz
   const dec = await off.decodeAudioData(buf);
-  const n = Math.min(dec.length, SR * 60);
+  // hasta 3 minutos: la limpieza saca la voz del principio y necesita margen (las medidas usan como máximo 60 s)
+  const n = Math.min(dec.length, SR * 180);
   const x = new Float32Array(n);
   for (let c = 0; c < dec.numberOfChannels; c++) {
     const ch = dec.getChannelData(c);
