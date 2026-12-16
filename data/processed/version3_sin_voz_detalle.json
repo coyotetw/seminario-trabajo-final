@@ -1,0 +1,80 @@
+{
+ "anterior (con voz) · LR 49": {
+  "auroc": 0.883,
+  "umbral": 0.2,
+  "detecta": 4,
+  "falsas": 12,
+  "lugares": [
+   16,
+   11,
+   1,
+   5
+  ],
+  "falsas_para_detectar_3": 8
+ },
+ "anterior (con voz) · LR sin desvío": {
+  "auroc": 0.888,
+  "umbral": 0.655,
+  "detecta": 3,
+  "falsas": 2,
+  "lugares": [
+   20,
+   3,
+   4,
+   5
+  ],
+  "falsas_para_detectar_3": 2
+ },
+ "anterior (con voz) · XGB 49": {
+  "auroc": 0.847,
+  "umbral": 0.048,
+  "detecta": 3,
+  "falsas": 6,
+  "lugares": [
+   24,
+   9,
+   1,
+   6
+  ],
+  "falsas_para_detectar_3": 6
+ },
+ "nuevo (sin voz) · LR 49": {
+  "auroc": 0.898,
+  "umbral": 0.186,
+  "detecta": 4,
+  "falsas": 10,
+  "lugares": [
+   13,
+   14,
+   2,
+   1
+  ],
+  "falsas_para_detectar_3": 10
+ },
+ "nuevo (sin voz) · LR sin desvío": {
+  "auroc": 0.944,
+  "umbral": 0.152,
+  "detecta": 4,
+  "falsas": 9,
+  "lugares": [
+   13,
+   3,
+   4,
+   1
+  ],
+  "falsas_para_detectar_3": 1
+ },
+ "nuevo (sin voz) · XGB 49": {
+  "auroc": 0.577,
+  "umbral": 0.087,
+  "detecta": 2,
+  "falsas": 8,
+  "lugares": [
+   44,
+   37,
+   2,
+   10
+  ],
+  "falsas_para_detectar_3": 34
+ }
+}

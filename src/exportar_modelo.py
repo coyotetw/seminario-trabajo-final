@@ -53,3 +53,26 @@ def exportar(modelo, X, nombres, ruta, *, nombre, umbral, metricas, entrenado_co
     with open(ruta, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
     return out
+
+
+def exportar_lineal(pipe, X, nombres, ruta, *, nombre, umbral, metricas, entrenado_con, notas, features_version):
+    """Exporta StandardScaler + LogisticRegression con el mismo formato que los árboles:
+    margen = base_margin + Σ coef·(x − media)/escala (+ árboles, que acá no hay). P(sin reina) = 1/(1+e^−margen)."""
+    esc, lr = pipe[0], pipe[-1]
+    X = np.asarray(X, dtype=float)
+    out = {
+        "nombre": nombre,
+        "features_version": features_version,
+        "feature_names": list(nombres),
+        "base_margin": float(lr.intercept_[0]),
+        "arboles": [],
+        "lineal": {"media": esc.mean_.tolist(), "escala": esc.scale_.tolist(), "coef": lr.coef_[0].tolist()},
+        "umbral": float(umbral),
+        "stats": {"media": X.mean(axis=0).tolist(), "desvio": X.std(axis=0).tolist()},
+        "metricas": metricas,
+        "entrenado_con": entrenado_con,
+        "notas": notas,
+    }
+    with open(ruta, "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False)
+    return out

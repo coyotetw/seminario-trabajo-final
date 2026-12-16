@@ -311,13 +311,13 @@ elif seccion == "Analizar audios":
                                                               help=f"Primer notebook. Alerta desde {nu.UMBRAL_ORIGINAL:.2f}."),
                 "p_trabajo2": st.column_config.ProgressColumn("Versión 2: P(sin reina)", min_value=0, max_value=1, format="%.2f",
                                                               help=f"Modelo de California corregido (el del celular). Alerta desde {umbral2:.2f}."),
-                "p_version3": st.column_config.ProgressColumn("Versión 3 (valle): P(sin reina)", min_value=0, max_value=1, format="%.2f",
-                                                              help="Modelo del valle. Alerta desde "
+                "p_version3": st.column_config.ProgressColumn("Versión 4 (valle, sin voz): P(sin reina)", min_value=0, max_value=1, format="%.2f",
+                                                              help="Modelo del valle (regresión logística). Alerta desde "
                                                                    f"{(modelo_version3() or {}).get('umbral', 0):.2f}."),
                 "fuera_de_dominio": st.column_config.NumberColumn("% fuera de California", format="%d %%",
                                                                   help="Medidas fuera de lo que vio el modelo de California. Más de 20 %: no confiable."),
             })
-            st.caption("Ninguno de estos puntajes es un diagnóstico. La Versión 3 se entrenó con colmenas del valle y es la más "
+            st.caption("Ninguno de estos puntajes es un diagnóstico. La Versión 4 se entrenó con colmenas del valle y es la más "
                        "confiable aquí, pero se validó con solo 4 colmenas sin reina: ante una alerta, revisar la colmena.")
 
             elegido = st.selectbox("Ver espectrograma de", [a.name for a, _ in resultados], key="espectro")
@@ -380,7 +380,7 @@ else:
                     st.audio(str(f))
                     st.pyplot(espectrograma_ejemplo(str(f)), clear_figure=True)
 
-    st.subheader("Versión 3: modelo del valle")
+    st.subheader("Versión 4: modelo del valle sin voz")
     v3 = modelo_version3()
     if v3:
         c = v3["metricas"]["colmena_no_vista"]
@@ -388,7 +388,13 @@ else:
             st.metric("AUROC con colmena no vista", f"{c['auroc']:.2f}".replace(".", ","), border=True, help="0,5 = azar; 1 = separación perfecta.")
             st.metric("Colmenas sin reina detectadas", f"{c['sin_reina_detectadas']} de {c['n_sin_reina']}", border=True)
             st.metric("Falsas alarmas", f"{c['falsas_alarmas']} de {c['n_con_reina']}", border=True, help="Colmenas con reina que el modelo marcó en alerta.")
-        st.caption(f"XGBoost con 49 características. Se entrenó con {v3['entrenado_con']}. Cada colmena se evaluó con un modelo que no la vio.")
+        st.caption(f"Regresión logística con {len(v3['feature_names'])} características (sin las de variabilidad). "
+                   f"Se entrenó con {v3['entrenado_con']}. Cada colmena se evaluó con un modelo que no la vio.")
+        st.info("**Por qué cambió de la Versión 3 a la 4.** Se sacaron la voz de quien graba y los golpes del inicio de las "
+                "53 tomas. Con ese conjunto, el XGBoost de la Versión 3 bajó de 0,85 a 0,58: con solo 3 colmenas sin reina para "
+                "aprender en cada vuelta, sus árboles son inestables. Un modelo lineal, más simple, separa mejor (0,94). "
+                "Ese valor salió de comparar varias opciones con las mismas 4 colmenas sin reina, así que es optimista: "
+                "hacen falta colmenas sin reina nuevas para confirmarlo.", icon=":material/info:")
         st.download_button("Descargar el modelo para el celular", json.dumps(v3, ensure_ascii=False), file_name="modelo_virch.json",
                            mime="application/json", icon=":material/download:", key="bajar_v3")
 

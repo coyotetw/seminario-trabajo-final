@@ -102,6 +102,10 @@ def predecir(modelo, f):
         return float(np.searchsorted(modelo["referencia"], d, side="right") / len(modelo["referencia"]))
     x = np.array([f[n] for n in modelo["feature_names"]], dtype=np.float32)
     margen = modelo["base_margin"]
+    if "lineal" in modelo:                                   # regresión logística (Versión 4)
+        li = modelo["lineal"]
+        xl = np.array([f[n] for n in modelo["feature_names"]], dtype=float)
+        margen += float(np.dot(li["coef"], (xl - np.array(li["media"])) / np.array(li["escala"])))
     for a in modelo["arboles"]:
         i = 0
         while a["f"][i] >= 0:

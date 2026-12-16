@@ -1,6 +1,8 @@
 // Evaluador de modelos exportados por el proyecto.
 // tipo "arboles" (por defecto, src/exportar_modelo.py): XGBoost aplanado; devuelve P(sin reina).
 //   { nombre, features_version, feature_names[], base_margin, arboles: [{f,t,si,no,falta,hoja}], umbral, stats, metricas, entrenado_con, notas }
+//   Opcional: lineal: {media[], escala[], coef[]} (regresión logística, src/exportar_modelo.py: exportar_lineal);
+//   suma Σ coef·(x − media)/escala al margen. La Versión 4 es solo lineal (arboles: []).
 // tipo "perfil" (src/perfil_virch.py): perfil de colmenas con reina del valle; devuelve el percentil de rareza.
 //   { tipo: "perfil", feature_names[], perfil: {mediana[], escala[], recorte}, referencia[] (ordenada), umbral, stats, metricas, ... }
 
@@ -34,6 +36,10 @@ export function predecir(modelo, feats) {
   }
   const x = modelo.feature_names.map(n => Math.fround(feats[n]));
   let margen = modelo.base_margin;
+  if (modelo.lineal) {
+    const { media, escala, coef } = modelo.lineal;
+    modelo.feature_names.forEach((n, i) => { margen += coef[i] * (feats[n] - media[i]) / escala[i]; });
+  }
   for (const a of modelo.arboles) {
     let i = 0;
     while (a.f[i] >= 0) {

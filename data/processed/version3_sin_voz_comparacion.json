@@ -1,0 +1,68 @@
+{
+ "anterior (con voz)": {
+  "auroc": 0.847,
+  "umbral": 0.048,
+  "detecta": 3,
+  "falsas_alarmas": 6,
+  "n_con": 49,
+  "sin_reina": {
+   "REAL_sin_001_Chacra230-C03": [
+    0.008,
+    24
+   ],
+   "REAL_sin_002_Chacra230-C09": [
+    0.048,
+    9
+   ],
+   "REAL_sin_003_Chacra230-C19": [
+    0.958,
+    1
+   ],
+   "REAL_sin_004_Marzo-C10": [
+    0.151,
+    6
+   ]
+  },
+  "top_caracteristicas": {
+   "mfcc2_desvio": 0.28200000524520874,
+   "mfcc8_media": 0.11599999666213989,
+   "banda_285_410": 0.05299999937415123,
+   "mfcc12_media": 0.050999999046325684,
+   "mfcc1_desvio": 0.04399999976158142,
+   "banda_500_700": 0.04100000113248825
+  }
+ },
+ "nuevo (sin voz)": {
+  "auroc": 0.577,
+  "umbral": 0.087,
+  "detecta": 2,
+  "falsas_alarmas": 8,
+  "n_con": 49,
+  "sin_reina": {
+   "REAL_sin_001_Chacra230-C03": [
+    0.005,
+    44
+   ],
+   "REAL_sin_002_Chacra230-C09": [
+    0.006,
+    37
+   ],
+   "REAL_sin_003_Chacra230-C19": [
+    0.641,
+    2
+   ],
+   "REAL_sin_004_Marzo-C10": [
+    0.087,
+    10
+   ]
+  },
+  "top_caracteristicas": {
+   "mfcc4_desvio": 0.1459999978542328,
+   "mfcc2_desvio": 0.13099999725818634,
+   "banda_410_500": 0.0989999994635582,
+   "mfcc10_desvio": 0.057999998331069946,
+   "mfcc11_desvio": 0.05299999937415123,
+   "mfcc8_media": 0.04899999871850014
+  }
+ }
+}

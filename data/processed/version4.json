@@ -1,0 +1,385 @@
+{
+ "set": "v3_sin_voz_2026-12-15",
+ "modelo": "regresión logística (C=0,1, clases balanceadas), sin medidas 'desvío'",
+ "colmena_no_vista": {
+  "auroc": 0.944,
+  "umbral": 0.152,
+  "sin_reina_detectadas": 4,
+  "falsas_alarmas": 9,
+  "n_sin_reina": 4,
+  "n_con_reina": 49
+ },
+ "por_colmena": [
+  {
+   "toma": "Chacra230_C01_20250617T190824",
+   "colmena": "Chacr/C01",
+   "reina": "con",
+   "p_sin_reina": 0.288,
+   "lugar": 7
+  },
+  {
+   "toma": "Chacra230_C02_20250617T191023",
+   "colmena": "Chacr/C02",
+   "reina": "con",
+   "p_sin_reina": 0.135,
+   "lugar": 17
+  },
+  {
+   "toma": "Chacra230_C04_20250617T191551",
+   "colmena": "Chacr/C04",
+   "reina": "con",
+   "p_sin_reina": 0.023,
+   "lugar": 43
+  },
+  {
+   "toma": "Chacra230_C05_20250617T191704",
+   "colmena": "Chacr/C05",
+   "reina": "con",
+   "p_sin_reina": 0.088,
+   "lugar": 24
+  },
+  {
+   "toma": "Chacra230_C06_20250617T191839",
+   "colmena": "Chacr/C06",
+   "reina": "con",
+   "p_sin_reina": 0.362,
+   "lugar": 6
+  },
+  {
+   "toma": "Chacra230_C07_20250617T192008",
+   "colmena": "Chacr/C07",
+   "reina": "con",
+   "p_sin_reina": 0.118,
+   "lugar": 21
+  },
+  {
+   "toma": "Chacra230_C08_20250617T192315",
+   "colmena": "Chacr/C08",
+   "reina": "con",
+   "p_sin_reina": 0.191,
+   "lugar": 11
+  },
+  {
+   "toma": "Chacra230_C10_20250617T192634",
+   "colmena": "Chacr/C10",
+   "reina": "con",
+   "p_sin_reina": 0.27,
+   "lugar": 8
+  },
+  {
+   "toma": "Chacra230_C11_20250617T192915",
+   "colmena": "Chacr/C11",
+   "reina": "con",
+   "p_sin_reina": 0.099,
+   "lugar": 23
+  },
+  {
+   "toma": "Chacra230_C12_20250617T193046",
+   "colmena": "Chacr/C12",
+   "reina": "con",
+   "p_sin_reina": 0.131,
+   "lugar": 20
+  },
+  {
+   "toma": "Chacra230_C13_20250617T193233",
+   "colmena": "Chacr/C13",
+   "reina": "con",
+   "p_sin_reina": 0.044,
+   "lugar": 35
+  },
+  {
+   "toma": "Chacra230_C14_20250617T193415",
+   "colmena": "Chacr/C14",
+   "reina": "con",
+   "p_sin_reina": 0.428,
+   "lugar": 5
+  },
+  {
+   "toma": "Chacra230_C15_20250617T193614",
+   "colmena": "Chacr/C15",
+   "reina": "con",
+   "p_sin_reina": 0.104,
+   "lugar": 22
+  },
+  {
+   "toma": "Chacra230_C16_20250617T193759",
+   "colmena": "Chacr/C16",
+   "reina": "con",
+   "p_sin_reina": 0.073,
+   "lugar": 27
+  },
+  {
+   "toma": "Chacra230_C17_20250617T193949",
+   "colmena": "Chacr/C17",
+   "reina": "con",
+   "p_sin_reina": 0.048,
+   "lugar": 34
+  },
+  {
+   "toma": "Chacra230_C18_20250617T194150",
+   "colmena": "Chacr/C18",
+   "reina": "con",
+   "p_sin_reina": 0.138,
+   "lugar": 16
+  },
+  {
+   "toma": "ManClyd_C01_20250616T191020",
+   "colmena": "Man C/C01",
+   "reina": "con",
+   "p_sin_reina": 0.009,
+   "lugar": 49
+  },
+  {
+   "toma": "ManClyd_C02_20250616T191121",
+   "colmena": "Man C/C02",
+   "reina": "con",
+   "p_sin_reina": 0.05,
+   "lugar": 32
+  },
+  {
+   "toma": "ManClyd_C03_20250616T191240",
+   "colmena": "Man C/C03",
+   "reina": "con",
+   "p_sin_reina": 0.031,
+   "lugar": 39
+  },
+  {
+   "toma": "ManClyd_C04_20250616T191349",
+   "colmena": "Man C/C04",
+   "reina": "con",
+   "p_sin_reina": 0.02,
+   "lugar": 45
+  },
+  {
+   "toma": "ManClyd_C05_20250616T191455",
+   "colmena": "Man C/C05",
+   "reina": "con",
+   "p_sin_reina": 0.04,
+   "lugar": 36
+  },
+  {
+   "toma": "ManClyd_C06_20250616T191552",
+   "colmena": "Man C/C06",
+   "reina": "con",
+   "p_sin_reina": 0.205,
+   "lugar": 10
+  },
+  {
+   "toma": "ManClyd_C07_20250616T191725",
+   "colmena": "Man C/C07",
+   "reina": "con",
+   "p_sin_reina": 0.003,
+   "lugar": 53
+  },
+  {
+   "toma": "ManClyd_C08_20250616T191831",
+   "colmena": "Man C/C08",
+   "reina": "con",
+   "p_sin_reina": 0.006,
+   "lugar": 51
+  },
+  {
+   "toma": "ManClyd_C09_20250616T191937",
+   "colmena": "Man C/C09",
+   "reina": "con",
+   "p_sin_reina": 0.059,
+   "lugar": 30
+  },
+  {
+   "toma": "ManClyd_C10_20250616T192044",
+   "colmena": "Man C/C10",
+   "reina": "con",
+   "p_sin_reina": 0.006,
+   "lugar": 52
+  },
+  {
+   "toma": "ManClyd_C11_20250616T192207",
+   "colmena": "Man C/C11",
+   "reina": "con",
+   "p_sin_reina": 0.05,
+   "lugar": 33
+  },
+  {
+   "toma": "ManClyd_C12_20250616T192302",
+   "colmena": "Man C/C12",
+   "reina": "con",
+   "p_sin_reina": 0.016,
+   "lugar": 47
+  },
+  {
+   "toma": "ManClyd_C13_20250616T192424",
+   "colmena": "Man C/C13",
+   "reina": "con",
+   "p_sin_reina": 0.017,
+   "lugar": 46
+  },
+  {
+   "toma": "ManClyd_C14_20250616T192531",
+   "colmena": "Man C/C14",
+   "reina": "con",
+   "p_sin_reina": 0.02,
+   "lugar": 44
+  },
+  {
+   "toma": "ManClyd_C15_20250616T192641",
+   "colmena": "Man C/C15",
+   "reina": "con",
+   "p_sin_reina": 0.07,
+   "lugar": 28
+  },
+  {
+   "toma": "ManClyd_C16_20250616T192801",
+   "colmena": "Man C/C16",
+   "reina": "con",
+   "p_sin_reina": 0.066,
+   "lugar": 29
+  },
+  {
+   "toma": "ManClyd_C17_20250616T192917",
+   "colmena": "Man C/C17",
+   "reina": "con",
+   "p_sin_reina": 0.026,
+   "lugar": 42
+  },
+  {
+   "toma": "ManClyd_C18_20250616T193052",
+   "colmena": "Man C/C18",
+   "reina": "con",
+   "p_sin_reina": 0.028,
+   "lugar": 41
+  },
+  {
+   "toma": "ManClyd_C19_20250616T193200",
+   "colmena": "Man C/C19",
+   "reina": "con",
+   "p_sin_reina": 0.01,
+   "lugar": 48
+  },
+  {
+   "toma": "ManClyd_C21_20250616T194346",
+   "colmena": "Man C/C21",
+   "reina": "con",
+   "p_sin_reina": 0.052,
+   "lugar": 31
+  },
+  {
+   "toma": "ManClyd_C22_20250616T194517",
+   "colmena": "Man C/C22",
+   "reina": "con",
+   "p_sin_reina": 0.007,
+   "lugar": 50
+  },
+  {
+   "toma": "ManClyd_C23_20250616T194619",
+   "colmena": "Man C/C23",
+   "reina": "con",
+   "p_sin_reina": 0.028,
+   "lugar": 40
+  },
+  {
+   "toma": "Marzo_C01_20250318T192145",
+   "colmena": "Prime/C01",
+   "reina": "con",
+   "p_sin_reina": 0.133,
+   "lugar": 18
+  },
+  {
+   "toma": "Marzo_C01_20250319T183725",
+   "colmena": "Prime/C01",
+   "reina": "con",
+   "p_sin_reina": 0.039,
+   "lugar": 37
+  },
+  {
+   "toma": "Marzo_C02_20250319T183851",
+   "colmena": "Prime/C02",
+   "reina": "con",
+   "p_sin_reina": 0.139,
+   "lugar": 15
+  },
+  {
+   "toma": "Marzo_C03_20250318T192450",
+   "colmena": "Prime/C03",
+   "reina": "con",
+   "p_sin_reina": 0.132,
+   "lugar": 19
+  },
+  {
+   "toma": "Marzo_C03_20250319T184018",
+   "colmena": "Prime/C03",
+   "reina": "con",
+   "p_sin_reina": 0.682,
+   "lugar": 2
+  },
+  {
+   "toma": "Marzo_C04_20250318T192636",
+   "colmena": "Prime/C04",
+   "reina": "con",
+   "p_sin_reina": 0.084,
+   "lugar": 25
+  },
+  {
+   "toma": "Marzo_C05_20250318T192817",
+   "colmena": "Prime/C05",
+   "reina": "con",
+   "p_sin_reina": 0.232,
+   "lugar": 9
+  },
+  {
+   "toma": "Marzo_C06_20250318T193035",
+   "colmena": "Prime/C06",
+   "reina": "con",
+   "p_sin_reina": 0.032,
+   "lugar": 38
+  },
+  {
+   "toma": "Marzo_C07_20250318T193401",
+   "colmena": "Prime/C07",
+   "reina": "con",
+   "p_sin_reina": 0.186,
+   "lugar": 12
+  },
+  {
+   "toma": "Marzo_C08_20250318T193538",
+   "colmena": "Prime/C08",
+   "reina": "con",
+   "p_sin_reina": 0.077,
+   "lugar": 26
+  },
+  {
+   "toma": "Marzo_C09_20250318T193737",
+   "colmena": "Prime/C09",
+   "reina": "con",
+   "p_sin_reina": 0.149,
+   "lugar": 14
+  },
+  {
+   "toma": "Chacra230_C03_20250617T191220",
+   "colmena": "Chacr/C03",
+   "reina": "sin",
+   "p_sin_reina": 0.152,
+   "lugar": 13
+  },
+  {
+   "toma": "Chacra230_C09_20250617T192518",
+   "colmena": "Chacr/C09",
+   "reina": "sin",
+   "p_sin_reina": 0.663,
+   "lugar": 3
+  },
+  {
+   "toma": "Chacra230_C19_20250617T194343",
+   "colmena": "Chacr/C19",
+   "reina": "sin",
+   "p_sin_reina": 0.519,
+   "lugar": 4
+  },
+  {
+   "toma": "Marzo_C10_20250318T191242",
+   "colmena": "Prime/C10",
+   "reina": "sin",
+   "p_sin_reina": 0.823,
+   "lugar": 1
+  }
+ ]
+}
