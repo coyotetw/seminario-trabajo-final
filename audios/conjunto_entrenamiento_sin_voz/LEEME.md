@@ -47,3 +47,5 @@ python src/armar_conjunto_sin_voz.py <conjunto anterior> audios/conjunto_entrena
 ```
 
 Las grabaciones originales tienen que estar en `data/virch/tomas`. La semilla es 2026.
+
+**Desde el 16/12/2026 la app del celular y la web usan el modelo entrenado con este conjunto** (`src/entrenar_version4.py`): AUROC 0,82 con colmenas no vistas, umbral de alerta 8 %, 4 de 4 sin reina y 19 falsas alarmas en 49.

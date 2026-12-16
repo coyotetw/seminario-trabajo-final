@@ -10,6 +10,8 @@ Por qué cambia respecto de la Versión 3 (XGBoost, 49 medidas):
 Validación: dejando una colmena afuera, con su grabación y sus variantes fuera del entrenamiento.
 Salida: app/www/modelos/modelo_virch.json (la Versión 3 queda en modelo_virch_v3_xgboost.json)
         data/processed/version4.json
+Desde el 16/12/2026 se entrena con el conjunto sin voz en ningún tramo (src/armar_conjunto_sin_voz.py): AUROC 0,82,
+4 de 4 sin reina, 19 falsas alarmas en 49. Con el conjunto del 15/12 (voz solo sacada al principio y al final) daba 0,94.
 Uso: python src/entrenar_version4.py [carpeta_del_set]
 """
 import json
@@ -28,7 +30,7 @@ import bee_features as bf  # noqa: E402
 import nucleo as nu  # noqa: E402
 from exportar_modelo import exportar_lineal  # noqa: E402
 
-SET = Path(sys.argv[1]) if len(sys.argv) > 1 else nu.RAIZ / "data" / "sintetico" / "v3_sin_voz_2026-12-15"
+SET = Path(sys.argv[1]) if len(sys.argv) > 1 else nu.RAIZ / "data" / "sintetico" / "v4_sin_voz_estricto_2026-12-16"
 m = pd.read_csv(SET / "metadatos.csv", encoding="utf-8-sig")
 NOMBRES = [n for n in bf.NOMBRES if "desvio" not in n]
 X = m[NOMBRES].to_numpy(float)
@@ -61,7 +63,7 @@ print(f"AUROC colmena no vista {auroc:.3f} | umbral {umbral:.3f} | detecta {det}
 met = {"colmena_no_vista": {"auroc": round(auroc, 3), "umbral": round(umbral, 3), "sin_reina_detectadas": det,
                             "falsas_alarmas": fa, "n_sin_reina": int(yr.sum()), "n_con_reina": int((yr == 0).sum())}}
 ruta = nu.MODELOS / "modelo_virch.json"
-out = exportar_lineal(modelo().fit(X, y), X, NOMBRES, ruta, nombre="Versión 4 · Modelo del valle sin voz", umbral=umbral, metricas=met,
+out = exportar_lineal(modelo().fit(X, y), X, NOMBRES, ruta, nombre="Versión 4 · Modelo del valle sin voz (conjunto del 16/12)", umbral=umbral, metricas=met,
                       entrenado_con=f"Valle sin voz: {int(real.sum())} grabaciones + {int((~real).sum())} variantes por aumentación "
                                     f"({len(m)} audios; {len(set(grupo))} colmenas, {len(set(grupo[y == 1]))} sin reina)",
                       notas="Regresión logística con 35 medidas de nivel (sin las de variabilidad). Validado dejando una colmena "

@@ -49,7 +49,7 @@ def modelo_version3():
 @st.cache_data
 def referencia_con_reina():
     """Medidas de las 49 tomas reales con reina, ya sin voz (conjunto de entrenamiento de la Versión 4)."""
-    ruta = nu.RAIZ / "data" / "sintetico" / "v3_sin_voz_2026-12-15" / "metadatos.csv"
+    ruta = nu.RAIZ / "data" / "sintetico" / "v4_sin_voz_estricto_2026-12-16" / "metadatos.csv"
     if not ruta.exists():
         return None
     m = pd.read_csv(ruta, encoding="utf-8-sig")
@@ -288,7 +288,7 @@ def nombre_ejemplo(archivo):
 @st.cache_data
 def referencia_real():
     """Las 49 características de las 53 tomas reales del valle sin voz (49 con reina y 4 sin reina)."""
-    ruta = nu.RAIZ / "data" / "sintetico" / "v3_sin_voz_2026-12-15" / "metadatos.csv"
+    ruta = nu.RAIZ / "data" / "sintetico" / "v4_sin_voz_estricto_2026-12-16" / "metadatos.csv"
     if not ruta.exists():
         return None
     m = pd.read_csv(ruta, encoding="utf-8-sig")
@@ -848,7 +848,7 @@ elif seccion == "¿Cómo suena una colmena?":
     fig = FIG_AVANCE / "hasta_2000hz.png"
     if fig.exists():
         st.image(str(fig), alt="Espectro de una colmena con reina típica hasta 8.000 Hz, con solo el 4 % de la energía arriba de "
-                 "2.000 Hz, y AUROC del modelo: 0,94 con todo el sonido, 0,92 hasta 4.000 Hz, 0,96 hasta 2.000 Hz y 0,65 solo arriba de 2.000 Hz.")
+                 "2.000 Hz, y AUROC del modelo: 0,82 con todo el sonido, 0,84 hasta 4.000 Hz, 0,84 hasta 2.000 Hz y 0,57 solo arriba de 2.000 Hz.")
     exp_path = PROCESADOS / "experimento_2000hz.json"
     if exp_path.exists():
         exp = json.loads(exp_path.read_text(encoding="utf-8"))
@@ -863,7 +863,7 @@ elif seccion == "¿Cómo suena una colmena?":
         "características filtrando el audio: **hasta 2.000 Hz el modelo da igual o algo mejor** que con todo el sonido, y **solo "
         "con lo de arriba de 2.000 Hz queda cerca del azar**. Para detectar la orfandad alcanza con escuchar hasta 2.000 Hz; lo "
         "de arriba sirve para el control de calidad (detectar voz y ruido).")
-    st.caption("La diferencia entre 0,94 y 0,96 está dentro del margen de error (intervalos de 95 % que se superponen). "
+    st.caption("La diferencia entre 0,82 y 0,84 está dentro del margen de error (intervalos de 95 % que se superponen). "
                "La app y la web siguen usando el modelo con todo el sonido (Versión 4).")
 
 # ================================================================ 1. por qué importa la abeja
@@ -929,7 +929,7 @@ elif seccion == "Versiones del modelo":
         "grabación real. Se repite 51 veces, una por colmena.\n\n"
         "Después de medir así, el modelo final que usan la app y la web se entrena con **todos** los audios.")
     _fig("evaluacion_azar_vs_colmena_nueva.png", "AUROC mezclando al azar frente a probar con una colmena nueva: California 0,99 "
-         "contra 0,39; valle Versión 3 0,99 contra 0,85; valle Versión 4 0,94 con colmena nueva.")
+         "contra 0,39; valle Versión 3 0,99 contra 0,85; valle Versión 4 0,82 con colmena nueva (conjunto sin voz).")
     st.caption("Si se le pasa al modelo un audio que ya usó para entrenar, casi siempre acierta porque ya lo escuchó: eso no prueba "
                "nada. Todos los números de esta sección son con colmenas que el modelo no había escuchado.")
 
@@ -942,15 +942,17 @@ elif seccion == "Versiones del modelo":
         "1. **Variantes de los audios sin reina:** versiones con cambios pequeños (velocidad, graves, volumen, algo de ruido). "
         "A las sin reina se les hicieron más: se pasó de 12 a 1 a **3,3 a 1**. *Son variantes de las mismas 4 colmenas, no colmenas nuevas.*\n"
         "2. **Más peso a los audios sin reina:** al entrenar, cada uno cuenta **3,3 veces más** que uno con reina.\n"
-        "3. **Un umbral a medida:** no se avisa desde el 50 %, sino desde el punto que mejor separa los dos grupos (**15 %**).")
+        "3. **Un umbral a medida:** no se avisa desde el 50 %, sino desde el punto que mejor separa los dos grupos (**8 %**).")
 
     st.subheader("Resultados de las cuatro versiones")
     _fig("evolucion_versiones.png", "Colmenas sin reina detectadas: Versión 1, 2 de 4; Versión 2, 1 de 4; Versión 3, 3 de 4; "
-         "Versión 4, 4 de 4. Falsas alarmas en 49 con reina: 21, 7, 6 y 9.")
+         "Versión 4, 4 de 4. Falsas alarmas en 49 con reina: 21, 7, 6 y 19.")
     _fig("puntajes_v4.png", "Puntaje de las 53 grabaciones del valle con la Versión 4, de mayor a menor. Las 4 sin reina quedan en "
-         "los lugares 1, 3, 4 y 13, por encima del umbral de 15 %.")
-    st.markdown("La Versión 4 encuentra las 4 colmenas sin reina del valle con 9 falsas alarmas: **revisando 13 de 53 colmenas se "
-                "las encuentra a todas**. Con solo 4 casos sin reina, el resultado todavía hay que confirmarlo con más colmenas.")
+         "los lugares 1, 8, 13 y 23, en o por encima del umbral de 8 %.")
+    st.markdown("La Versión 4 encuentra las 4 colmenas sin reina del valle con 19 falsas alarmas: **revisando 23 de 53 colmenas se "
+                "las encuentra a todas**, y la colmena 9 queda primera. Con solo 4 casos sin reina, el resultado todavía hay que "
+                "confirmarlo con más colmenas.")
+    st.info("**Por qué bajó de 0,94 a 0,82.** Hasta el 15/12 la voz solo se sacaba al principio y al final de cada toma. El 16/12 se armó un conjunto **sin voz en ningún tramo**: en 53 de los 130 audios quedaban segundos sueltos de voz o golpes en el medio. La colmena 10 sin reina del primer apiario tenía mucha voz y el modelo la ponía primera; sin la voz queda en el lugar 23. Parte del 0,94 venía de la voz, no de las abejas. El 0,82 es el número honesto.", icon=":material/record_voice_over:")
 
     st.divider()
     st.subheader("Las tres primeras versiones en detalle")
@@ -1183,7 +1185,7 @@ else:
                    f"Se entrenó con {v3['entrenado_con']}. Cada colmena se evaluó con un modelo que no la vio.")
         st.info("**Por qué cambió de la Versión 3 a la 4.** Se sacaron la voz de quien graba y los golpes del inicio de las "
                 "53 tomas. Con ese conjunto, el XGBoost de la Versión 3 bajó de 0,85 a 0,58: con solo 3 colmenas sin reina para "
-                "aprender en cada vuelta, sus árboles son inestables. Un modelo lineal, más simple, separa mejor (0,94). "
+                "aprender en cada vuelta, sus árboles son inestables. Un modelo lineal, más simple, separa mejor: 0,94 con ese conjunto y 0,82 con el conjunto sin voz en ningún tramo (16/12), que es el que usa ahora. "
                 "Ese valor salió de comparar varias opciones con las mismas 4 colmenas sin reina, así que es optimista: "
                 "hacen falta colmenas sin reina nuevas para confirmarlo.", icon=":material/info:")
         st.download_button("Descargar el modelo para el celular", json.dumps(v3, ensure_ascii=False), file_name="modelo_virch.json",

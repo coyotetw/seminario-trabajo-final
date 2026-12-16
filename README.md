@@ -36,7 +36,7 @@ Para saber si una colmena perdió la reina, el apicultor tiene que abrirla. Este
   - evaluación colmena por colmena;
   - umbral bajo;
   - un modelo más simple (regresión logística).
-- **Voz de quien graba:** desde el 16/12 el conjunto de entrenamiento oficial ([audios/conjunto_entrenamiento_sin_voz](audios/conjunto_entrenamiento_sin_voz/LEEME.md)) **no tiene voz en ningún tramo**. Al sacarla toda, la Versión 4 baja de 0,94 a 0,82: parte del resultado anterior venía de la voz.
+- **Voz de quien graba:** desde el 16/12 el conjunto de entrenamiento oficial ([audios/conjunto_entrenamiento_sin_voz](audios/conjunto_entrenamiento_sin_voz/LEEME.md)) **no tiene voz en ningún tramo**, y la app y la web usan el modelo entrenado con él. Al sacar toda la voz, la Versión 4 baja de 0,94 a 0,82 (umbral de alerta 8 %): parte del resultado anterior venía de la voz.
 - **App como registro de campo:** la app ahora guarda cada toma con chacra, colmena, fecha y hora, viento, zánganos, lo que dijo la app y lo que se vio al abrir la colmena, para volver a entrenar con más colmenas sin reina.
 
 El resultado es alentador pero preliminar: se basa en cuatro colmenas sin reina. Para confirmarlo hay que grabar más.
