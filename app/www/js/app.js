@@ -15,9 +15,32 @@ const ANILLO = 339.3;   // 2·π·54, perímetro del anillo de avance
 const QC = { vientoMax: -0.3, nivelMin: -50, recorteMax: 2, duracionMin: 30 };
 
 const ESTADOS = {
-  no_inspeccionada: 'No inspeccionada', con_reina: 'Con reina', sin_reina_reciente: 'Sin reina, reciente',
-  sin_reina: 'Sin reina', celdas_reales: 'Sin reina, celdas reales', obreras_ponedoras: 'Obreras ponedoras', reina_virgen: 'Reina virgen',
+  no_inspeccionada: 'No inspeccionada', con_reina: 'Con reina', reina_debil: 'Reina débil', dos_reinas: 'Dos reinas',
+  cambio_reina: 'Cambiando la reina', reina_rechazada: 'Reina rechazada', enjambrazon: 'Enjambró', reina_virgen: 'Reina virgen',
+  sin_reina_reciente: 'Sin reina, reciente', sin_reina: 'Sin reina', celdas_reales: 'Sin reina, celdas reales', obreras_ponedoras: 'Obreras ponedoras',
 };
+// Para entrenar el modelo de con/sin reina: «con» y «sin» entran; los estados de cambio se guardan aparte
+// (sirven para un modelo de varios estados cuando haya suficientes tomas).
+const ETIQUETA = {
+  no_inspeccionada: 'pendiente', con_reina: 'con', reina_debil: 'aparte', dos_reinas: 'aparte', cambio_reina: 'aparte',
+  reina_rechazada: 'aparte', enjambrazon: 'aparte', reina_virgen: 'aparte',
+  sin_reina_reciente: 'sin', sin_reina: 'sin', celdas_reales: 'sin', obreras_ponedoras: 'sin',
+};
+// Lo que dijo la app frente a lo que se vio
+const COMPARACION = {
+  acierto_sin_reina: 'Acierto: detectó la orfandad', acierto_con_reina: 'Acierto: con reina',
+  falsa_alarma: 'Falsa alarma', no_detectada: 'No la detectó', no_concluyente: 'La app no se jugó',
+  pendiente: 'Falta abrir la colmena', aparte: 'Estado de cambio (aparte)', sin_estimacion: 'La app no dio estimación',
+};
+function comparar(pred, estadoObs) {
+  const et = ETIQUETA[estadoObs] ?? 'aparte';
+  if (et === 'pendiente' || et === 'aparte') return et;
+  if (!pred || pred.p == null) return 'sin_estimacion';
+  if (pred.veredicto === 'no_concluyente') return 'no_concluyente';
+  const alerta = pred.p >= pred.umbral;
+  if (et === 'sin') return alerta ? 'acierto_sin_reina' : 'no_detectada';
+  return alerta ? 'falsa_alarma' : 'acierto_con_reina';
+}
 
 const estado = { modo: 'referencia', modelos: {}, origenModelo: {}, ultima: null, microfono: null };
 
@@ -139,7 +162,10 @@ function analizar(x, origen) {
   const fl = li.x ? extraer(li.x) : null;
   estado.ultima = { x, q, f, li, fl, origen, fecha: new Date().toISOString() };
   mostrarResultado();
-  if (estado.modo === 'virch') { $('#etiquetado').hidden = false; $('#guardado').textContent = ''; }
+  if (estado.modo === 'virch') {
+    $('#etiquetado').hidden = false; $('#guardado').textContent = '';
+    $('#momento-toma').textContent = `Toma del ${new Date(estado.ultima.fecha).toLocaleString('es-AR', { dateStyle: 'full', timeStyle: 'short' })} · índice de viento medido ${num(f.ratio_viento, 2)} (bien si es menor que ${num(QC.vientoMax, 1)})`;
+  }
   $('#resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -169,6 +195,7 @@ function mostrarResultado() {
   const m = estado.modelos[estado.modo];
   const ctrl = controles(q, f);
   const qcOk = ctrl.every(c => c.ok);
+  estado.ultima.pred = null;
   let html = `<h2><span class="paso"><b>2</b></span> Resultado</h2><p class="ayuda">${origen}</p>`;
 
   if (estado.modo === 'referencia') {
@@ -233,10 +260,14 @@ function mostrarResultado() {
     const bajo = m.umbral_bajo ?? m.umbral / 2, c = m.metricas?.colmena_no_vista ?? {};
     html += `<p class="sello">${m.nombre}</p>`;
     if (!fl) {
+      estado.ultima.pred = { modelo: m.nombre, p: null, veredicto: 'repetir' };
       html += veredicto('v-neutro', '↻', 'Repetir la toma',
         `Quedan solo ${li.limpio} segundos sin voz ni golpes. Grabá un minuto entero sin hablar y sin tocar la colmena.`);
     } else {
     const p = predecir(m, fl), ood = fueraDeDominio(m, fl);
+    estado.ultima.pred = { modelo: m.nombre, p, umbral: m.umbral, umbral_bajo: bajo, fuera_de_rango_pct: ood,
+      veredicto: ood > 20 ? 'no_concluyente' : p >= m.umbral ? 'probable_huerfana' : p <= bajo ? 'probable_con_reina' : 'no_concluyente',
+      segundos_analizados: `${li.inicio}-${li.fin}`, segundos_con_voz: li.medio.join(' ') };
     html += `<p class="ayuda">${li.inicio === 0 && li.fin >= Math.floor(li.duracion) ? `Se analizó la grabación completa (${num(li.duracion, 0)} s): no se detectó voz ni golpes.` : `Se analizaron los segundos ${li.inicio} a ${li.fin} de ${num(li.duracion, 0)}: se sacaron las partes con voz, golpes o ruidos.`}${li.medio.length ? ` Puede haber voz en el segundo ${li.medio.join(', ')}.` : ''}</p>`;
     html += `<div class="medida"><span class="cifra">${pct(p)}<small>puntaje de orfandad</small></span>${escala(p, m.umbral, bajo)}</div>`;
     html += ood > 20 ? veredicto('v-neutro', '?', 'No concluyente', 'El audio no se parece a las tomas de entrenamiento. Repetí siguiendo el protocolo.')
@@ -349,7 +380,8 @@ const CARPETA = 'tomas';
 const indice = () => JSON.parse(localStorage.getItem('tomas') ?? '[]');
 
 function actualizarConteo() {
-  const t = indice();
+  const t = indice().map(r => ({ ...r, etiqueta_entrenamiento: r.etiqueta_entrenamiento ?? ETIQUETA[r.estado],
+    comparacion: r.comparacion ?? (ETIQUETA[r.estado] === 'pendiente' ? 'pendiente' : ETIQUETA[r.estado] === 'aparte' ? 'aparte' : 'sin_estimacion') }));
   $('#n-tomas').textContent = t.length;
   $('#n-etiquetadas').textContent = t.filter(r => r.estado !== 'no_inspeccionada').length;
   $('#n-colmenas').textContent = new Set(t.map(r => `${r.apiario}/${r.colmena}`)).size;
@@ -366,9 +398,58 @@ function actualizarConteo() {
   const b = $('#btn-enviar');
   b.disabled = pendientes === 0;
   b.textContent = pendientes ? `Enviar ${pendientes} ${pendientes === 1 ? 'toma nueva' : 'tomas nuevas'}` : 'No hay tomas nuevas para enviar';
-  $('#ultimas').innerHTML = t.slice(-5).reverse().map(r =>
-    `<li><span>${r.apiario} · ${r.colmena}${r.qc_ok ? '' : ' (no pasó calidad)'}</span><span>${ESTADOS[r.estado] ?? r.estado}<br>${new Date(r.fecha_toma).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}</span></li>`).join('');
+  pintarRegistro(t);
 }
+
+const COLUMNAS = ['id', 'apiario', 'colmena', 'fecha_toma', 'hora', 'estado', 'etiqueta_entrenamiento', 'zanganos', 'viento',
+  'indice_viento', 'temperatura', 'ubicacion', 'fecha_inspeccion', 'modelo_app', 'p_sin_reina_app', 'umbral_app', 'veredicto_app',
+  'comparacion', 'segundos_con_voz', 'qc_ok', 'notas'];
+
+function resumenRegistro(r) {
+  const pr = r.prediccion_app ?? {};
+  return { id: r.id, apiario: r.apiario, colmena: r.colmena, fecha_toma: r.fecha_toma, hora: r.hora, estado: r.estado,
+    etiqueta_entrenamiento: r.etiqueta_entrenamiento, zanganos: r.zanganos, viento: r.viento, indice_viento: r.indice_viento,
+    temperatura: r.temperatura, ubicacion: r.ubicacion, fecha_inspeccion: r.fecha_inspeccion, notas: r.notas,
+    modelo_app: pr.modelo ?? '', p_sin_reina_app: pr.p ?? '', umbral_app: pr.umbral ?? '', veredicto_app: pr.veredicto ?? '',
+    segundos_con_voz: pr.segundos_con_voz ?? '', comparacion: r.comparacion, qc_ok: r.qc_ok };
+}
+
+function pintarRegistro(t) {
+  const n = k => t.filter(r => r.comparacion === k).length;
+  $('#resumen-registro').innerHTML = [['acierto_sin_reina', 'detectó sin reina'], ['acierto_con_reina', 'aciertos con reina'],
+    ['falsa_alarma', 'falsas alarmas'], ['no_detectada', 'no detectadas'], ['pendiente', 'falta abrir']]
+    .map(([k, txt]) => `<div><b>${n(k)}</b><span>${txt}</span></div>`).join('');
+  const opciones = Object.entries(ESTADOS).filter(([k]) => k !== 'no_inspeccionada')
+    .map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('#ultimas').innerHTML = t.slice(-15).reverse().map(r => `<li>
+      <span><b>${r.apiario} · ${r.colmena}</b>${r.qc_ok ? '' : ' (no pasó calidad)'}<br>
+        ${new Date(r.fecha_toma).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })} · viento ${r.viento ?? 'SD'}<br>
+        App: ${r.p_sin_reina_app === '' || r.p_sin_reina_app == null ? 'sin estimación' : pct(r.p_sin_reina_app)}</span>
+      <span>${ESTADOS[r.estado] ?? r.estado}<br><em class="comp comp-${r.comparacion}">${COMPARACION[r.comparacion] ?? ''}</em>
+        ${r.estado === 'no_inspeccionada' ? `<select data-completar="${r.id}" aria-label="Completar lo que se vio en ${r.colmena}"><option value="">Completar…</option>${opciones}</select>` : ''}</span>
+    </li>`).join('');
+}
+
+// Completar después lo que se vio al abrir la colmena: actualiza la ficha guardada y vuelve a quedar para enviar
+$('#ultimas').addEventListener('change', async e => {
+  const id = e.target.dataset.completar, nuevo = e.target.value;
+  if (!id || !nuevo) return;
+  const t = indice(), r = t.find(x => x.id === id);
+  const pred = r.p_sin_reina_app === '' ? null : { p: r.p_sin_reina_app, umbral: r.umbral_app, veredicto: r.veredicto_app };
+  Object.assign(r, { estado: nuevo, etiqueta_entrenamiento: ETIQUETA[nuevo], comparacion: comparar(pred, nuevo),
+    fecha_inspeccion: new Date().toISOString().slice(0, 10), enviada: false });
+  localStorage.setItem('tomas', JSON.stringify(t));
+  if (Plug.Filesystem) {
+    try {
+      const { data } = await Plug.Filesystem.readFile({ path: `${CARPETA}/${id}.json`, directory: 'EXTERNAL', encoding: 'utf8' });
+      const ficha = JSON.parse(data);
+      Object.assign(ficha, { estado: nuevo, etiqueta_entrenamiento: r.etiqueta_entrenamiento, comparacion: r.comparacion,
+        fecha_inspeccion: r.fecha_inspeccion, estado_completado_despues: true });
+      await escribir(`${id}.json`, JSON.stringify(ficha, null, 1), true);
+    } catch (err) { $('#msg-envio').textContent = `Se actualizó el registro, pero no la ficha: ${err.message}`; }
+  }
+  actualizarConteo();
+});
 
 function base64(bytes) {
   let s = ''; const paso = 0x8000;
@@ -397,6 +478,9 @@ $('#form-etiqueta').addEventListener('submit', async e => {
     id, ...form, fecha_toma: u.fecha, origen: u.origen, features_version: VERSION,
     telefono: navigator.userAgent, microfono: estado.microfono, calidad: u.q,
     qc_ok: problemasCalidad(u.q, u.f).length === 0, features: u.f,
+    hora: new Date(u.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+    etiqueta_entrenamiento: ETIQUETA[form.estado], indice_viento: u.f.ratio_viento,
+    prediccion_app: u.pred ?? null, comparacion: comparar(u.pred, form.estado),
     estimacion_experimental: estado.modelos.referencia
       ? { p: predecir(estado.modelos.referencia, u.f), umbral: estado.modelos.referencia.umbral, modelo: estado.modelos.referencia.nombre }
       : null,
@@ -404,11 +488,11 @@ $('#form-etiqueta').addEventListener('submit', async e => {
   try {
     await escribir(`${id}.wav`, base64(aWav(u.x)), false);
     await escribir(`${id}.json`, JSON.stringify(registro, null, 1), true);
-    const t = indice(); t.push({ id, apiario: form.apiario, colmena: form.colmena, estado: form.estado, fecha_toma: u.fecha, qc_ok: registro.qc_ok, enviada: false, ...u.f });
+    const t = indice(); t.push({ ...resumenRegistro(registro), enviada: false, ...u.f });
     localStorage.setItem('tomas', JSON.stringify(t));
     localStorage.setItem('ultimo_apiario', form.apiario);
     $('#guardado').textContent = form.estado === 'no_inspeccionada'
-      ? `¡Gracias! Toma guardada (${id}). Cuando abras la colmena, grabala de nuevo y marcá lo que viste: así entra al entrenamiento.`
+      ? `¡Gracias! Toma guardada (${id}). Cuando abras la colmena, completá lo que viste en «Registro de tomas»: así entra al entrenamiento.`
       : `¡Gracias! Esta toma ya suma al dataset del valle (${id}).`;
     actualizarConteo();
   } catch (err) { $('#guardado').textContent = `No se pudo guardar: ${err.message}`; }
@@ -416,7 +500,7 @@ $('#form-etiqueta').addEventListener('submit', async e => {
 
 $('#btn-exportar').addEventListener('click', async () => {
   const t = indice(); if (!t.length) return;
-  const cols = ['id', 'apiario', 'colmena', 'estado', 'fecha_toma', 'qc_ok', ...NOMBRES];
+  const cols = [...COLUMNAS, ...NOMBRES];
   const csv = [cols.join(','), ...t.map(r => cols.map(c => JSON.stringify(r[c] ?? '')).join(','))].join('\n');
   const uri = await escribir(`planilla_${Date.now()}.csv`, csv, true);
   if (Plug.Share) await Plug.Share.share({ title: 'Tomas de colmenas', url: uri });

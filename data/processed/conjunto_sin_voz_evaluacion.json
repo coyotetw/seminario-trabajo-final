@@ -1,0 +1,10 @@
+{
+ "fecha": "2026-12-16",
+ "receta": "Versión 4: StandardScaler + LogisticRegression(C=0.1, class_weight=balanced), 35 medidas (sin las de desvío), dejando una colmena afuera (51 vueltas); se evalúa solo con las 53 grabaciones reales",
+ "conjunto_15_12_voz_solo_al_inicio_y_final": {"auroc": 0.944, "ic95": [0.83, 1.0], "umbral": 0.152, "detecta": "4 de 4", "falsas_alarmas": "9 de 49",
+   "lugar_sin_reina": {"Chacra230-C03": 13, "Chacra230-C09": 3, "Chacra230-C19": 4, "Marzo-C10": 1}},
+ "conjunto_16_12_sin_voz_estricto": {"auroc": 0.821, "ic95": [0.61, 1.0], "umbral": 0.078, "detecta": "4 de 4", "falsas_alarmas": "19 de 49",
+   "lugar_sin_reina": {"Chacra230-C03": 13, "Chacra230-C09": 1, "Chacra230-C19": 8, "Marzo-C10": 23}},
+ "audios_con_algun_segundo_de_voz_o_golpes": {"conjunto_15_12": "53 de 130", "conjunto_16_12": "1 de 130 (SINT_con_091_Marzo-C03, ráfaga de viento)"},
+ "lectura": "Parte del 0,94 venía de la voz que quedaba en las grabaciones sin reina (sobre todo Marzo C10). Sin voz el modelo sigue separando mejor que el azar, pero con más falsas alarmas."
+}

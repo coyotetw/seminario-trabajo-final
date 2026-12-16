@@ -1,3 +1,5 @@
+> **Histórico.** Estos audios **contienen la voz de quien graba** en muchas tomas. Se conservan solo para reproducir la Versión 3. El conjunto de entrenamiento oficial es [../conjunto_entrenamiento_sin_voz](../conjunto_entrenamiento_sin_voz/LEEME.md).
+
 # Set experimental con audios sintéticos (v2_2026-12-13)
 
 **Atención: este set mezcla grabaciones reales con audios SINTÉTICOS. Los sintéticos no son colmenas nuevas.**

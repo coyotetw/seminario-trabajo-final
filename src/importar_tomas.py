@@ -5,7 +5,7 @@ Metodología
 1. Cada archivo original de data/raw/ tiene una fila en data/virch/etiquetas_valle.csv.
    Si la planilla no existe, se crea con la fecha y hora leídas del nombre (DDMMAAAAHHMMSS.WAV)
    y los campos de etiqueta vacíos.
-2. Vos completás apiario, colmena y estado (los mismos 6 estados de la app), y si los tenés,
+2. Vos completás apiario, colmena y estado (los estados de la app), y si los tenés,
    fecha_inspeccion, viento, temperatura, ubicacion y notas.
 3. Al correr este script, cada audio se pasa a mono 16 kHz, se mide su calidad con las mismas
    reglas que la app, se calculan las features bee_features v1 y se guarda como
@@ -39,7 +39,9 @@ PLANILLA = RAIZ / "data" / "virch" / "etiquetas_valle.csv"
 DESTINO = RAIZ / "data" / "virch" / "tomas"
 RESUMEN = RAIZ / "data" / "virch" / "resumen_tomas_importadas.csv"
 
-ESTADOS = ["no_inspeccionada", "con_reina", "sin_reina", "sin_reina_reciente", "celdas_reales", "reina_virgen", "obreras_ponedoras"]
+ESTADOS = ["no_inspeccionada", "con_reina", "sin_reina", "sin_reina_reciente", "celdas_reales", "reina_virgen", "obreras_ponedoras",
+           # estados de cambio que registra la app desde el 16/12/2026: se guardan, pero no entran al modelo con/sin reina
+           "reina_debil", "dos_reinas", "cambio_reina", "reina_rechazada", "enjambrazon"]
 VIENTOS = ["", "calmo", "leve", "moderado", "fuerte"]
 UBICACIONES = ["", "piquera", "techo", "dentro"]
 COLUMNAS = ["archivo_original", "fecha_hora", "apiario", "colmena", "estado", "fecha_inspeccion",

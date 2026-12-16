@@ -171,3 +171,13 @@ h1 { color: var(--ambar); }
 .reina-sel label.sin:has(input:checked) { background: #C0392B; color: #fff; }
 .etiqueta-sim { display: inline-block; font-size: .72rem; font-weight: 700; background: #9a9a9a; color: #fff; border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
 .tarjeta { scroll-margin-top: 150px; }
+
+/* registro de campo */
+.grupo-estado { margin: 8px 0 0; font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+.registro li > span:last-child { text-align: right; }
+.registro select { margin-top: 6px; padding: 6px; font-size: .85rem; }
+.comp { font-style: normal; font-size: .8rem; font-weight: 600; }
+.comp-acierto_sin_reina, .comp-acierto_con_reina { color: #2e7d32; }
+.comp-falsa_alarma, .comp-no_detectada { color: #c62828; }
+.comp-pendiente, .comp-aparte, .comp-no_concluyente, .comp-sin_estimacion { color: var(--suave); }
+#resumen-registro { grid-template-columns: repeat(5, 1fr); }

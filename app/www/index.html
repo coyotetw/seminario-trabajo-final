@@ -63,20 +63,37 @@
 
     <section id="etiquetado" class="tarjeta" hidden>
       <h2><span class="paso"><b>3</b></span> Lo que viste al abrir la colmena</h2>
-      <p class="ayuda">Con esto se construye el dataset del valle. Guardá la toma aunque no hayas inspeccionado: el estado se puede completar después.</p>
+      <p class="ayuda">Cada toma se guarda en el teléfono con el audio, lo que dijo la app y lo que viste. Si todavía no abriste la colmena, guardala igual: el estado se completa después en «Registro de tomas».</p>
+      <p id="momento-toma" class="ayuda"></p>
       <form id="form-etiqueta">
         <div class="dos">
-          <label>Apiario<input name="apiario" required placeholder="GAIMAN01" autocomplete="off"></label>
+          <label>Chacra o apiario<input name="apiario" required placeholder="Chacra 230" autocomplete="off"></label>
           <label>Colmena<input name="colmena" required placeholder="C07" autocomplete="off"></label>
         </div>
+        <div class="dos">
+          <label>Viento al grabar
+            <select name="viento"><option>calmo</option><option>leve</option><option>moderado</option><option>fuerte</option></select>
+          </label>
+          <label>Zánganos
+            <select name="zanganos"><option value="sin_dato">No me fijé</option><option value="no">No vi</option><option value="pocos">Pocos</option><option value="muchos">Muchos</option><option value="cria_en_obrera">Cría de zángano en celdas de obrera</option></select>
+          </label>
+        </div>
         <fieldset class="estados">
-          <legend>Estado observado</legend>
-          <label class="opcion"><input type="radio" name="estado" value="no_inspeccionada" checked><span><b>Todavía no inspeccionada</b>No entra al entrenamiento</span></label>
-          <label class="opcion"><input type="radio" name="estado" value="con_reina"><span><b>Con reina</b>Huevos frescos o reina vista</span></label>
+          <legend>Estado observado al abrir la colmena</legend>
+          <label class="opcion"><input type="radio" name="estado" value="no_inspeccionada" checked><span><b>Todavía no la abrí</b>Se completa después</span></label>
+          <p class="grupo-estado">Hay reina</p>
+          <label class="opcion"><input type="radio" name="estado" value="con_reina"><span><b>Con reina, normal</b>Huevos frescos o reina vista, postura pareja</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="reina_debil"><span><b>Reina débil o fallando</b>Postura salteada o escasa: puede estar perdiendo feromonas</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="dos_reinas"><span><b>Dos reinas</b>Madre e hija conviviendo durante el reemplazo</span></label>
+          <p class="grupo-estado">Situación de cambio</p>
+          <label class="opcion"><input type="radio" name="estado" value="cambio_reina"><span><b>Cambiando la reina</b>Celdas reales con la reina todavía presente</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="reina_rechazada"><span><b>Reina introducida rechazada</b>Las obreras la encerraron o la mataron</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="enjambrazon"><span><b>Enjambró hace poco</b>Se fue la reina vieja con parte de las obreras</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="reina_virgen"><span><b>Reina virgen</b>Nacida, sin postura todavía</span></label>
+          <p class="grupo-estado">No hay reina</p>
           <label class="opcion"><input type="radio" name="estado" value="sin_reina_reciente"><span><b>Sin reina, reciente</b>Sin huevos ni celdas reales</span></label>
-          <label class="opcion"><input type="radio" name="estado" value="celdas_reales"><span><b>Sin reina, con celdas reales</b></span></label>
-          <label class="opcion"><input type="radio" name="estado" value="obreras_ponedoras"><span><b>Obreras ponedoras</b>Varios huevos por celda</span></label>
-          <label class="opcion"><input type="radio" name="estado" value="reina_virgen"><span><b>Reina virgen</b>Sin postura todavía; no entra al entrenamiento</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="celdas_reales"><span><b>Sin reina, con celdas reales</b>Las obreras están criando una nueva</span></label>
+          <label class="opcion"><input type="radio" name="estado" value="obreras_ponedoras"><span><b>Obreras ponedoras</b>Varios huevos por celda, cría de zángano</span></label>
         </fieldset>
         <details class="mas">
           <summary>Más datos de la toma</summary>
@@ -84,14 +101,9 @@
             <label>Fecha de inspección<input name="fecha_inspeccion" type="date"></label>
             <label>Temperatura (°C)<input name="temperatura" type="number" step="0.5" inputmode="decimal"></label>
           </div>
-          <div class="dos">
-            <label>Viento
-              <select name="viento"><option>calmo</option><option>leve</option><option>moderado</option><option>fuerte</option></select>
-            </label>
-            <label>Teléfono
-              <select name="ubicacion"><option value="piquera">En la piquera</option><option value="techo">Sobre la entretapa</option><option value="dentro">Dentro de la colmena</option></select>
-            </label>
-          </div>
+          <label>Teléfono
+            <select name="ubicacion"><option value="piquera">En la piquera</option><option value="techo">Sobre la entretapa</option><option value="dentro">Dentro de la colmena</option></select>
+          </label>
           <label>Notas<textarea name="notas" rows="2"></textarea></label>
         </details>
         <button class="primario" type="submit">Guardar toma</button>
@@ -113,7 +125,10 @@
         <div><b id="n-etiquetadas">0</b><span>con estado</span></div>
         <div><b id="n-colmenas">0</b><span>colmenas</span></div>
       </div>
-      <ul id="ultimas" class="ultimas"></ul>
+      <h3>Registro de tomas</h3>
+      <p class="ayuda">Lo que dijo la app frente a lo que se vio al abrir la colmena. Estas comparaciones son las que sirven para volver a entrenar el modelo.</p>
+      <div id="resumen-registro" class="cifras"></div>
+      <ul id="ultimas" class="ultimas registro"></ul>
       <button id="btn-enviar" class="primario">Enviar tomas nuevas</button>
       <p class="ayuda nota">Se abre el menú de compartir del teléfono: elegí WhatsApp, mail o Drive y mandalas a quien coordina el proyecto. Van el audio y una ficha con lo que anotaste; no se envía tu ubicación.</p>
       <p id="msg-envio" aria-live="polite"></p>
