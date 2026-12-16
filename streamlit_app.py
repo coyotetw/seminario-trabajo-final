@@ -653,6 +653,24 @@ elif seccion == "¿Cómo suena una colmena?":
         st.metric("1 Hz", "1 vez por segundo", border=True)
         st.metric("Aleteo de una obrera", "≈ 250 Hz", border=True)
         st.metric("Armónicos", "500 y 750 Hz", border=True)
+    st.markdown("**La nota de la colmena: un si con armónicos**")
+    st.table(pd.DataFrame({
+        "Frecuencia": ["250 Hz", "500 Hz", "750 Hz"],
+        "Nota más cercana": ["si (B3), justo debajo del do central", "si (B4), una octava arriba", "fa# (F#5), la quinta"],
+        "Qué es": ["El tono base: el aleteo", "Primer armónico (×2)", "Segundo armónico (×3)"]}).set_index("Frecuencia"))
+    with st.container(horizontal=True):
+        for titulo, texto in [
+            ("Una sola nota, no un acorde", "Los armónicos forman el **timbre**, no una melodía: miles de obreras tocando «el mismo si», "
+             "cada una un poco desafinada. Por eso suena a zumbido."),
+            ("La reina ordena con olor, no con música", "Sus **feromonas** mantienen pareja a la colonia. Con reina se escucha una "
+             "nota estable; sin reina, la nota se desdibuja."),
+            ("El único canto de reinas", "El *tooting* de las reinas vírgenes (400 a 500 Hz) aparece cuando hay **más de una** reina: "
+             "el caso contrario a una colmena huérfana.")]:
+            with st.container(border=True):
+                st.markdown(f"**{titulo}**")
+                st.markdown(texto)
+    st.caption("Con más calor o actividad, las obreras aletean más rápido y la nota sube un poco: por eso el modelo mira bandas "
+               "anchas y no una frecuencia exacta.")
     st.markdown("**La hipótesis de la literatura**")
     st.table(pd.DataFrame({
         "Estado": ["Con reina", "Sin reina, primeras horas (*warble*)", "Sin reina, días después (*roar* o rugido)"],
@@ -693,6 +711,15 @@ elif seccion == "¿Cómo suena una colmena?":
         st.metric("Espectrograma", "1.874 × 513", "≈ 960.000 casillas", delta_color="off", delta_arrow="off", border=True,
                   help="1.874 columnas (una cada 32 milisegundos) por 513 filas (frecuencias de 0 a 8.000 Hz, cada 15,6 Hz).")
         st.metric("Lo que mira el modelo", "49 números", "resumen del minuto", delta_color="off", delta_arrow="off", border=True)
+    with st.expander("¿Qué es un decibel (dB)?"):
+        st.markdown("El decibel **compara dos energías** en una escala que comprime los números grandes, como hace el oído. "
+                    "En los gráficos de esta página siempre es relativo: comparado con el punto más fuerte o con la energía total "
+                    "de la grabación, así no importa si el teléfono estaba más cerca o más lejos.")
+        st.table(pd.DataFrame({"Diferencia": ["+3 dB", "+10 dB", "+20 dB", "−10 dB", "−4 dB"],
+                               "Cuánta energía": ["el doble", "10 veces más (el oído lo oye «el doble de fuerte»)", "100 veces más",
+                                                  "la décima parte",
+                                                  "unas 2,5 veces menos: lo que pierde el pico de 250 Hz en las colmenas sin reina"]}
+                              ).set_index("Diferencia"))
     st.markdown("El **espectrograma** no agrega información: **reordena** esos 960.000 números por tiempo y por frecuencia, para que "
                 "se vea dónde está la energía. Después, las 49 características **resumen ese universo en 49 números** que el modelo "
                 "puede comparar entre colmenas. Probalo con una grabación:")
@@ -800,6 +827,44 @@ elif seccion == "¿Cómo suena una colmena?":
             "(3 de 4 entre las 10 primeras), en parte por diferencias entre apiarios. Con 4 colmenas sin reina, **la hipótesis de las "
             "bandas no es concluyente**: la falta de reina no está en una sola banda, y el modelo con las 49 medidas separa mejor.",
             icon=":material/lightbulb:")
+
+    st.subheader("Con reina la energía se concentra; sin reina se desparrama")
+    fig = FIG_AVANCE / "concentracion_energia.png"
+    if fig.exists():
+        st.image(str(fig), alt="Diferencia de energía por banda entre las 4 colmenas sin reina y una colmena con reina típica: "
+                 "menos energía en 180–285 y 410–500 Hz, más en 0–180 y 285–410 Hz.")
+    st.markdown(
+        "Comparando banda por banda las 4 colmenas sin reina con una colmena con reina típica: **los dos picos del zumbido** (el si "
+        "de 250 Hz y su octava de 500 Hz) **pierden energía**, y la ganan los graves y el hueco entre los picos. El **centro de "
+        "gravedad del sonido no se mueve** (AUROC 0,56): la colmena sin reina no suena más grave ni más aguda, suena **menos "
+        "afinada**. Por eso un modelo que mira varias bandas a la vez separa mejor que una sola frecuencia.")
+    st.info("**Como un aula.** Con la profesora presente, todos trabajan en la misma nota. Sin ella, cada uno hace lo suyo: el "
+            "ruido no es más grave ni más agudo, es más desordenado. La reina no ordena hablando sino con sus feromonas, pero el "
+            "efecto se escucha.", icon=":material/school:")
+    st.caption("Es una pista, no una prueba: son 4 colmenas sin reina, y frecuencia por frecuencia ninguna diferencia supera lo "
+               "que daría el azar.")
+
+    st.subheader("¿Hasta dónde escuchar? Con 2.000 Hz alcanza")
+    fig = FIG_AVANCE / "hasta_2000hz.png"
+    if fig.exists():
+        st.image(str(fig), alt="Espectro de una colmena con reina típica hasta 8.000 Hz, con solo el 4 % de la energía arriba de "
+                 "2.000 Hz, y AUROC del modelo: 0,94 con todo el sonido, 0,92 hasta 4.000 Hz, 0,96 hasta 2.000 Hz y 0,65 solo arriba de 2.000 Hz.")
+    exp_path = PROCESADOS / "experimento_2000hz.json"
+    if exp_path.exists():
+        exp = json.loads(exp_path.read_text(encoding="utf-8"))
+        with st.container(horizontal=True):
+            for x in exp["resultados"]:
+                st.metric(x["analisis"].capitalize(), f"AUROC {x['auroc']:.2f}".replace(".", ","),
+                          f"{x['detecta']} de 4 sin reina, {x['falsas_alarmas']} falsas alarmas", delta_color="off",
+                          delta_arrow="off", border=True)
+    st.markdown(
+        "El zumbido y sus armónicos están entre 120 y 1.000 Hz; entre 1.000 y 2.000 Hz quedan armónicos débiles. **Arriba de "
+        "2.000 Hz hay solo el 4 % de la energía**, y ahí aparecen la voz, los pájaros y los roces. Se recalcularon las "
+        "características filtrando el audio: **hasta 2.000 Hz el modelo da igual o algo mejor** que con todo el sonido, y **solo "
+        "con lo de arriba de 2.000 Hz queda cerca del azar**. Para detectar la orfandad alcanza con escuchar hasta 2.000 Hz; lo "
+        "de arriba sirve para el control de calidad (detectar voz y ruido).")
+    st.caption("La diferencia entre 0,94 y 0,96 está dentro del margen de error (intervalos de 95 % que se superponen). "
+               "La app y la web siguen usando el modelo con todo el sonido (Versión 4).")
 
 # ================================================================ 1. por qué importa la abeja
 elif seccion == "¿Por qué importa la abeja?":

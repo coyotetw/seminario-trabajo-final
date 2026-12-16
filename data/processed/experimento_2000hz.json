@@ -1,0 +1,84 @@
+{
+ "resultados": [
+  {
+   "analisis": "completo (0–8.000 Hz)",
+   "medidas": 35,
+   "auroc": 0.944,
+   "ic95": [
+    0.84,
+    1.0
+   ],
+   "detecta": 4,
+   "falsas_alarmas": 9,
+   "lugares_sin_reina": [
+    1,
+    3,
+    4,
+    13
+   ]
+  },
+  {
+   "analisis": "hasta 4.000 Hz",
+   "medidas": 34,
+   "auroc": 0.923,
+   "ic95": [
+    0.78,
+    1.0
+   ],
+   "detecta": 4,
+   "falsas_alarmas": 13,
+   "lugares_sin_reina": [
+    1,
+    3,
+    4,
+    17
+   ]
+  },
+  {
+   "analisis": "hasta 2.000 Hz",
+   "medidas": 33,
+   "auroc": 0.959,
+   "ic95": [
+    0.86,
+    1.0
+   ],
+   "detecta": 4,
+   "falsas_alarmas": 8,
+   "lugares_sin_reina": [
+    1,
+    2,
+    3,
+    12
+   ]
+  },
+  {
+   "analisis": "solo arriba de 2.000 Hz",
+   "medidas": 25,
+   "auroc": 0.648,
+   "ic95": [
+    0.32,
+    0.92
+   ],
+   "detecta": 3,
+   "falsas_alarmas": 20,
+   "lugares_sin_reina": [
+    1,
+    12,
+    23,
+    43
+   ]
+  }
+ ],
+ "energia_arriba_2000": {
+  "mediana_pct_arriba_2000": 4.3,
+  "p10": 2.4,
+  "p90": 12.9,
+  "con": 4.3,
+  "sin": [
+   4.2,
+   11.1,
+   9.5,
+   27.3
+  ]
+ }
+}
