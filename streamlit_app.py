@@ -63,7 +63,7 @@ def diagnosticar(contenido, nombre):
         x = bf.cargar_wav_16k(ruta)
     q, f = bf.calidad(x), bf.extraer(x)
     out = {"x": x[: bf.SR * 30], "duracion_s": q["duracion_s"], "calidad": nu.problemas_calidad(q, f)}
-    xl, info = limpiar_voz.limpiar(x)
+    xl, info = limpiar_voz.limpiar(x, minimos=False)      # solo se corta donde hay voz o golpes
     out["limpieza"] = info
     out["actividad"] = limpiar_voz.actividad(x)
     out["segundos"] = curvas.por_segundo(x)
@@ -180,7 +180,7 @@ def veredicto_valle(modelo, ev):
     if ev["calidad"]:
         return "repetir", None, None
     # como en el entrenamiento: sin la voz ni los golpes del principio y del final
-    xl, info = limpiar_voz.limpiar(ev["x"])
+    xl, info = limpiar_voz.limpiar(ev["x"], minimos=False)
     ev["limpieza"] = info
     if xl is None:
         return "repetir_voz", None, None
@@ -300,7 +300,7 @@ def figura_simulada(y):
 if seccion == "¿Tiene reina? Subí un audio":
     st.header("¿Tiene reina?")
     st.markdown("Subí la grabación de **una colmena**: un minuto en la piquera, con el micrófono a unos 5 cm. "
-                "La web saca sola la voz y los golpes del principio y del final, y te dice si suena a colmena **con** o **sin reina**.")
+                "Si hay voz o golpes, la web los saca sola; después te dice si suena a colmena **con** o **sin reina**.")
     archivo = st.file_uploader("Audio de la colmena (WAV, MP3, M4A, FLAC u OGG)", type=["wav", "mp3", "m4a", "flac", "ogg"],
                                key="diag_archivo")
     v4 = modelo_version3()
@@ -348,8 +348,15 @@ if seccion == "¿Tiene reina? Subí un audio":
                 puntos.append(f"Solo quedaron {li['limpio_s']} segundos sin voz ni golpes de {li['duracion_s']:.0f}. "
                               "Volvé a grabar un minuto entero sin hablar ni tocar la colmena.")
             else:
-                puntos.append(f"Se escucharon los **segundos {li['inicio_s']} a {li['fin_s']}** de {li['duracion_s']:.0f}: "
-                              "el resto tenía voz, golpes o el ruido de acomodar el celular."
+                n_s = int(li["duracion_s"])
+                if li["inicio_s"] == 0 and li["fin_s"] >= n_s:
+                    frase = f"Se escuchó **la grabación completa** ({n_s} segundos): no se detectó voz ni golpes."
+                else:
+                    partes = ([f"los primeros {li['inicio_s']} segundos"] if li["inicio_s"] > 0 else []) + \
+                             ([f"los últimos {n_s - li['fin_s']}"] if li["fin_s"] < n_s else [])
+                    frase = (f"Se escucharon los **segundos {li['inicio_s']} a {li['fin_s']}** de {n_s}: se sacaron "
+                             f"{' y '.join(partes)} porque había voz, golpes o ruidos.")
+                puntos.append(frase
                               + (f" Puede quedar algo de voz en el segundo {', '.join(map(str, li['revisar_s']))}." if li["revisar_s"] else ""))
                 puntos += devolucion_bandas(d["features"], clave)
                 if clave == "sin":
@@ -586,8 +593,11 @@ elif seccion == "Analizar audios":
                             st.markdown(f":{color}[{icono} **{titulo}**]  \n{texto}")
                             li = ev.get("limpieza")
                             if li:
-                                st.caption(f"Se analizaron los segundos {li['inicio_s']} a {li['fin_s']} de {li['duracion_s']:.0f}: "
-                                           "se sacaron la voz y los golpes del principio y del final, como en el entrenamiento"
+                                completa = li["inicio_s"] == 0 and li["fin_s"] >= int(li["duracion_s"])
+                                st.caption((f"Se analizó la grabación completa ({li['duracion_s']:.0f} s): no se detectó voz ni golpes"
+                                            if completa else
+                                            f"Se analizaron los segundos {li['inicio_s']} a {li['fin_s']} de {li['duracion_s']:.0f}: "
+                                            "se sacaron las partes con voz, golpes o ruidos")
                                            + (f" (revisar: segundo {', '.join(map(str, li['revisar_s']))})." if li["revisar_s"] else "."))
                             dice = etq_reina.get(a.name)
                             if dice in ("Con reina", "Sin reina") and clave in ("con", "sin"):

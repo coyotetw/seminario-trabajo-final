@@ -6,6 +6,8 @@
 //   Inicio: hasta el último segundo activo de los primeros 25 s, + 2 s de margen (mínimo 10 s).
 //   Final: desde el primer segundo activo de los últimos 15 s, − 1 s (mínimo 2 s).
 //   Si hay voz en el medio y queda un tramo limpio de 30 s o más, se usa ese tramo.
+// Los mínimos (10 s / 2 s) son solo para armar el conjunto de entrenamiento: para analizar un audio
+// nuevo se usa { minimos: false } y solo se corta donde se detecta voz o golpes.
 // Después completa el minuto repitiendo el tramo limpio, con fundido de 0,5 s en cada empalme.
 
 const SR = 16000, N = 512, HOP = 256, UMBRAL = 7, MIN_INICIO = 10, MARGEN = 2, FUNDIDO = 0.5;
@@ -62,14 +64,15 @@ export function actividad(x) {
   });
 }
 
-export function cortes(x) {
+export function cortes(x, { minimos = true } = {}) {
   const act = actividad(x).map(v => v >= UMBRAL), n = act.length;
   const ini = [];
   for (let i = 0; i < Math.min(25, n); i++) if (act[i]) ini.push(i);
-  const inicio = Math.max(MIN_INICIO, ini.length ? ini[ini.length - 1] + 1 + MARGEN : 0);
+  let inicio = ini.length ? Math.min(n, ini[ini.length - 1] + 1 + MARGEN) : 0;
   let primero = -1;
   for (let i = Math.max(inicio, n - 15); i < n; i++) if (act[i]) { primero = i; break; }
-  const fin = Math.min(n - 2, primero >= 0 ? primero - 1 : n);
+  let fin = primero >= 0 ? primero - 1 : n;
+  if (minimos) { inicio = Math.max(MIN_INICIO, inicio); fin = Math.min(n - 2, fin); }   // solo para entrenar
   const medio = [];
   for (let i = inicio; i < fin; i++) if (act[i]) medio.push(i);
   if (medio.length) {
@@ -101,8 +104,8 @@ function completar(base, dur = 60) {
 }
 
 // Devuelve { x: audio limpio de 60 s (o null si quedan menos de 10 s), inicio, fin, limpio, duracion, medio }.
-export function limpiar(x) {
-  const { inicio, fin, medio } = cortes(x);
+export function limpiar(x, opciones = {}) {
+  const { inicio, fin, medio } = cortes(x, opciones);
   const info = { inicio, fin, limpio: Math.max(0, fin - inicio), duracion: x.length / SR, medio };
   if (fin - inicio < 10) return { x: null, ...info };
   return { x: completar(x.subarray(inicio * SR, fin * SR)), ...info };

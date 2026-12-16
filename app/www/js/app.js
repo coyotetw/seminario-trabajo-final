@@ -135,7 +135,7 @@ function cambiarModo(modo) {
 function analizar(x, origen) {
   const q = calidad(x);
   const f = extraer(x);
-  const li = limpiar(x);                       // como el conjunto de entrenamiento de la Versión 4
+  const li = limpiar(x, { minimos: false });   // solo se corta donde hay voz o golpes                       // como el conjunto de entrenamiento de la Versión 4
   const fl = li.x ? extraer(li.x) : null;
   estado.ultima = { x, q, f, li, fl, origen, fecha: new Date().toISOString() };
   mostrarResultado();
@@ -237,7 +237,7 @@ function mostrarResultado() {
         `Quedan solo ${li.limpio} segundos sin voz ni golpes. Grabá un minuto entero sin hablar y sin tocar la colmena.`);
     } else {
     const p = predecir(m, fl), ood = fueraDeDominio(m, fl);
-    html += `<p class="ayuda">Se analizaron los segundos ${li.inicio} a ${li.fin} de ${num(li.duracion, 0)}: se sacaron la voz y los golpes del principio y del final, como en el entrenamiento.${li.medio.length ? ` Puede haber voz en el segundo ${li.medio.join(', ')}.` : ''}</p>`;
+    html += `<p class="ayuda">${li.inicio === 0 && li.fin >= Math.floor(li.duracion) ? `Se analizó la grabación completa (${num(li.duracion, 0)} s): no se detectó voz ni golpes.` : `Se analizaron los segundos ${li.inicio} a ${li.fin} de ${num(li.duracion, 0)}: se sacaron las partes con voz, golpes o ruidos.`}${li.medio.length ? ` Puede haber voz en el segundo ${li.medio.join(', ')}.` : ''}</p>`;
     html += `<div class="medida"><span class="cifra">${pct(p)}<small>puntaje de orfandad</small></span>${escala(p, m.umbral, bajo)}</div>`;
     html += ood > 20 ? veredicto('v-neutro', '?', 'No concluyente', 'El audio no se parece a las tomas de entrenamiento. Repetí siguiendo el protocolo.')
       : p >= m.umbral ? veredicto('v-alerta', '!', 'Probable huérfana', 'Revisá esta colmena primero: buscá huevos y celdas reales.')
@@ -478,7 +478,7 @@ async function cargarLote(files) {
     $('#msg-lote').textContent = `Analizando ${i + 1} de ${files.length}: ${file.name}`;
     try {
       const { x } = await leerArchivo(file);
-      const q = calidad(x), f = extraer(x), li = limpiar(x), fl = li.x ? extraer(li.x) : null;
+      const q = calidad(x), f = extraer(x), li = limpiar(x, { minimos: false }), fl = li.x ? extraer(li.x) : null;
       lote.push({ file, x, q, f, fl, ...leerNombre(file.name), problemas: problemasCalidad(q, f) });
     } catch (err) {
       lote.push({ file, error: err.message });

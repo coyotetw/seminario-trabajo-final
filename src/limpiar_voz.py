@@ -6,6 +6,8 @@ Detector: segundo a segundo, cuánto sube y baja la energía de 1000-4000 Hz (ba
   - Inicio: hasta el último segundo activo de los primeros 25 s, más 2 s de margen (mínimo 10 s).
   - Final: desde el primer segundo activo de los últimos 15 s, menos 1 s (mínimo 2 s).
   - Si hay voz en el medio y queda un tramo limpio de 30 s o más, se usa ese tramo.
+Los mínimos (10 s al principio, 2 s al final) son solo para armar el conjunto de entrenamiento. Para analizar
+un audio nuevo se usa minimos=False: solo se corta donde se detecta voz o golpes.
 Calibrado con cortes hechos a oído (colmenas 3, 9 y 19 de la chacra 230: 16, 8 y 13 s; el detector da 18, 10 y 14 s).
 """
 import numpy as np
@@ -21,13 +23,15 @@ def actividad(x, sr=SR):
     return np.array([e[seg == s].std() for s in range(int(len(x) / sr))])
 
 
-def cortes(x, sr=SR):
+def cortes(x, sr=SR, minimos=True):
     act = actividad(x, sr) >= UMBRAL
     n = len(act)
     ini = [i for i in range(min(25, n)) if act[i]]
-    inicio = max(MIN_INICIO, ini[-1] + 1 + MARGEN if ini else 0)
+    inicio = min(n, ini[-1] + 1 + MARGEN) if ini else 0
     fin_ = [i for i in range(max(inicio, n - 15), n) if act[i]]
-    fin = min(n - 2, fin_[0] - 1 if fin_ else n)
+    fin = fin_[0] - 1 if fin_ else n
+    if minimos:                                   # solo para el conjunto de entrenamiento
+        inicio, fin = max(MIN_INICIO, inicio), min(n - 2, fin)
     medio = [i for i in range(inicio, fin) if act[i]]
     if medio:
         bordes = [inicio - 1] + medio + [fin]
@@ -46,9 +50,10 @@ def completar(base, dur=60, sr=SR):
     return y[:n]
 
 
-def limpiar(x, sr=SR):
-    """Devuelve (audio limpio de 60 s, info). Si quedan menos de 10 s limpios, devuelve None."""
-    a, b, medio = cortes(x, sr)
+def limpiar(x, sr=SR, minimos=True):
+    """Devuelve (audio limpio de 60 s, info). Si quedan menos de 10 s limpios, devuelve None.
+    minimos=True: como el conjunto de entrenamiento. minimos=False: para analizar un audio nuevo."""
+    a, b, medio = cortes(x, sr, minimos)
     info = {"inicio_s": a, "fin_s": b, "limpio_s": max(0, b - a), "duracion_s": round(len(x) / sr, 1), "revisar_s": medio}
     if b - a < 10:
         return None, info
