@@ -102,11 +102,11 @@ Ver `data/processed/california_2000hz.json`: en California ningún rango de frec
 
 ### Las versiones del valle
 
-| Versión | Conjunto | Modelo | AUROC (colmena no vista) | Sin reina detectadas | Falsas alarmas |
+| Versión | Conjunto | Modelo | AUROC | Detecta | Falsas alarmas |
 |---|---|---|---|---|---|
 | 3 | 130 audios **con voz** | XGBoost, 49 medidas | 0,85 | 3 de 4 | 6 de 49 |
 | 4 | 130 audios, voz sacada al principio y al final (15/12) | Regresión logística, 35 medidas | 0,94 | 4 de 4 | 9 de 49 |
-| 4 con el conjunto sin voz | 130 audios **sin voz en ningún tramo** (16/12) | Misma regresión logística | **0,82** (IC 0,61–1,00) | 4 de 4 | 19 de 49 |
+| 4 sin voz | 130 audios **sin voz en ningún tramo** (16/12) | Misma regresión logística | **0,82** (IC 0,61–1,00) | 4 de 4 | 19 de 49 |
 
 - **De dónde venía parte del 0,94:** de la voz que quedaba en el medio de algunas grabaciones, sobre todo en la colmena 10 sin reina del primer apiario (hasta 17,6 dB de variación). Sin esa voz, esa colmena baja del primer lugar al 23.
 - **El conjunto oficial:** desde el 16/12 es `audios/conjunto_entrenamiento_sin_voz/`. Allí se explica cómo se armó.
