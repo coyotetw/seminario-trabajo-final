@@ -8,7 +8,7 @@ Este repositorio reúne el proceso completo del trabajo: el informe, los audios 
 
 ## De qué se trata
 
-Para saber si una colmena perdió la reina, el apicultor tiene que abrirla. Este trabajo estudia si una grabación de un minuto del zumbido alcanza para detectarlo sin abrir la colmena. El recorrido tuvo tres etapas; el detalle está en el [Recorrido del trabajo](informe/Recorrido%20del%20trabajo%20-%20Monitor%20de%20Abeja%20Reina.pdf).
+Para saber si una colmena perdió la reina, el apicultor tiene que abrirla. Este trabajo estudia si una grabación de un minuto del zumbido alcanza para detectarlo sin abrir la colmena. El recorrido tuvo tres etapas; el detalle está en el [Informe final](informe/Informe%20final%20-%20Monitor%20de%20Abeja%20Reina.pdf).
 
 ### Etapa 1 · Primera aproximación: hipótesis y conjetura
 
@@ -56,7 +56,6 @@ El resultado es alentador pero preliminar: se basa en cuatro colmenas sin reina.
 | Documento | Word | PDF |
 |---|---|---|
 | Trabajo final, versión breve (entregado el 14/12) | [docx](informe/Trabajo%20Final%20-%20Monitor%20de%20Abeja%20Reina%20%28versi%C3%B3n%20breve%29.docx) | [pdf](informe/Trabajo%20Final%20-%20Monitor%20de%20Abeja%20Reina%20%28versi%C3%B3n%20breve%29.pdf) |
-| Recorrido del trabajo (17/12): las cuatro versiones, la voz en las grabaciones y un antecedente reciente de Chile | [docx](informe/Recorrido%20del%20trabajo%20-%20Monitor%20de%20Abeja%20Reina.docx) | [pdf](informe/Recorrido%20del%20trabajo%20-%20Monitor%20de%20Abeja%20Reina.pdf) |
 | **Informe final (17/12): técnico y completo, con los resultados sin voz** | [docx](informe/Informe%20final%20-%20Monitor%20de%20Abeja%20Reina.docx) | [pdf](informe/Informe%20final%20-%20Monitor%20de%20Abeja%20Reina.pdf) |
 
 ## Productos
@@ -81,7 +80,7 @@ El resultado es alentador pero preliminar: se basa en cuatro colmenas sin reina.
 
 | Carpeta | Qué hay |
 |---|---|
-| `informe/` | El trabajo final (versión breve), el informe final, el recorrido del trabajo, las dos presentaciones (la primera y la de la defensa) y la guía de los notebooks |
+| `informe/` | El trabajo final (versión breve), el informe final, las dos presentaciones (la primera y la de la defensa) y la guía de los notebooks |
 | `audios/tomas_valle/` | Las 54 grabaciones originales del valle (WAV, 16 kHz), cada una con un JSON con colmena, estado de la reina y características; `etiquetas_valle.csv` resume las etiquetas |
 | `audios/conjunto_entrenamiento_sin_voz/` | **Conjunto de entrenamiento oficial (16/12/2026):** 130 audios de un minuto sin voz ni golpes en ningún tramo. `LEEME.md` explica cómo se armó y qué cambió |
 | `audios/dataset_valle_130/` | Histórico, **contiene la voz de quien graba**; se conserva solo para reproducir la Versión 3. Los 130 audios de un minuto usados para la Versión 3: `audio/con_reina` y `audio/sin_reina` tienen las 53 grabaciones; `audio/sinteticos`, las 77 variantes. `LEEME.md` explica cómo se generaron |
