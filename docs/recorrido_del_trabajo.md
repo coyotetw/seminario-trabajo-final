@@ -78,6 +78,33 @@ En cada etapa se cuenta qué se pensaba, qué se hizo y por qué se cambió.
 
 Ver `data/processed/california_2000hz.json`: en California ningún rango de frecuencias generaliza a una colmena nueva.
 
+### Un antecedente reciente: Chile (2026)
+
+Ormeño-Arriagada, Jiménez, Arias Gilart, Ramírez y Yañez publicaron en *Insects* un trabajo con la misma pregunta: detectar la falta de reina por el sonido.
+
+| | Su trabajo (Valparaíso) | Este trabajo (VIRCh) |
+|---|---|---|
+| Datos para entrenar | Bases públicas: Hiveeyes (11 colmenas de Berlín, 5 sin reina) y «To bee or not to bee» (2 colmenas); unas 6 horas | 130 audios de un minuto del valle (53 grabaciones de 51 colmenas, 4 sin reina) |
+| Colmenas de prueba | 2: la A con reina; la B sin reina el 2/12/2022 y con reina nueva el 9/12 | 51, una por vez, sin que el modelo la haya escuchado |
+| Micrófono | Dentro de la colmena, entre los cuadros, a unos 15 cm de la cría; 44.100 Hz | En la piquera, a unos 5 cm; 16.000 Hz |
+| Unidad de análisis | Fragmentos de 1, 2 y 3 segundos | Un minuto, resumido en medidas promedio |
+| Medidas y modelos | Espectrograma, espectrograma Mel y MFCC; XGBoost, SVM, MLP y red convolucional | 49 medidas (bandas, cocientes, forma del espectro, MFCC); regresión logística |
+| Mejor resultado | MFCC del espectrograma Mel, fragmentos de 2 s y XGBoost: 73 % de aciertos, exhaustividad 0,59, kappa 0,41 | AUROC 0,82; las 4 sin reina detectadas con 19 falsas alarmas en 49 |
+
+**En qué coincide:**
+- **Las medidas tipo MFCC con modelos simples funcionan mejor** que el espectrograma solo, y la red neuronal no sale claramente ganadora.
+- **El espectrograma «crudo» no alcanza:** en algunas combinaciones rinde al nivel del azar. Aquí, ninguna banda sola separa (warble 0,37, rugido 0,53).
+- **El ruido del ambiente es un problema:** ellos graban cerca de una avenida; aquí, la voz de quien graba.
+- **Los autores son prudentes:** dicen que el resultado es «indicativo» y no concluyente, que todavía no está listo para el apiario y que siempre hay que elegir entre falsas alarmas y casos no detectados.
+
+**Cautelas al compararlo:**
+- **La prueba de campo tiene una sola colmena sin reina**, y en ella la falta de reina coincide con la fecha: el mismo problema que tuvo California.
+- **El artículo no describe que la separación entre entrenamiento y prueba sea por colmena** ni por grabación. Si los fragmentos se repartieron al azar, el resultado puede estar inflado.
+- **No informan AUROC**, sino aciertos, precisión, exhaustividad, F1 y kappa. El porcentaje de aciertos depende de la proporción de colmenas con y sin reina en la prueba, así que no se compara directamente con el 0,82 de este trabajo.
+- **Los desvíos son grandes** (por ejemplo, 73 % ± 4).
+
+Referencia: Ormeño-Arriagada, P., Jiménez, C., Arias Gilart, R., Ramírez, D. y Yañez, K. (2026). Acoustic Signatures of Hive: Detecting Queen Bee Absence Through Machine Learning of Short Audio Segments. *Insects*, 17(6), 547. https://doi.org/10.3390/insects17060547
+
 ---
 
 ## Etapa 3 · Recolección propia en el valle
