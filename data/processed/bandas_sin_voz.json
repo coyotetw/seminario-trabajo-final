@@ -1,0 +1,26 @@
+{
+ "warble": {
+  "auroc": 0.37,
+  "lugares_sin_reina": [
+   15,
+   37,
+   38,
+   43
+  ],
+  "auroc_dentro_chacra": 0.44
+ },
+ "rugido": {
+  "auroc": 0.53,
+  "lugares_sin_reina": [
+   16,
+   17,
+   23,
+   47
+  ],
+  "auroc_dentro_chacra": 0.69
+ },
+ "centroide": {
+  "auroc": 0.58
+ },
+ "modelo_dos_bandas_colmena_afuera": 0.52
+}
